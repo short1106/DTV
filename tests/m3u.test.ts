@@ -102,4 +102,14 @@ describe('Deduplizierung', () => {
     const { sender } = parse('#EXTINF:-1 group-title="Animation;Kids",A\nhttps://x.de/a.m3u8');
     expect(sender.flatMap(gruppenVon)).toEqual(['Animation', 'Kids']);
   });
+
+  it('liest radio-browser-Listen samt UUID-Zeilen', () => {
+    const { sender, uebersprungen } = parse(
+      '#EXTM3U\n#EXTINF:-1 tvg-logo="https://r.de/l.png" group-title="Pop",Radio Eins\n#RADIOBROWSERUUID:abc-123\nhttps://stream.r.de/eins\n#EXTINF:1,Jazz FM\nhttps://stream.r.de/jazz',
+    );
+    expect(sender.map((s) => s.name)).toEqual(['Radio Eins', 'Jazz FM']);
+    expect(sender[0]?.group).toBe('Pop');
+    expect(sender[0]?.logo).toBe('https://r.de/l.png');
+    expect(uebersprungen).toBe(0);
+  });
 });

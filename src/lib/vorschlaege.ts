@@ -5,6 +5,12 @@ const IPTV_ORG = 'https://iptv-org.github.io/iptv';
 
 export const RIESEN_LISTE = `${IPTV_ORG}/index.m3u`;
 
+// Radio: die Gemeinschaftsdatenbank radio-browser.info liefert fertige M3U-Listen.
+const RADIO = 'https://de1.api.radio-browser.info/m3u/stations';
+const RADIO_PARAM = 'hidebroken=true&order=clickcount&reverse=true';
+const radioLand = (code: string): string => `${RADIO}/bycountrycodeexact/${code}?${RADIO_PARAM}`;
+const radioWeltweit = (limit: number): string => `${RADIO}/search?limit=${limit}&${RADIO_PARAM}`;
+
 const VORSCHLAEGE: [string, string][] = [
   ['Deutschland', `${IPTV_ORG}/countries/de.m3u`],
   ['Österreich', `${IPTV_ORG}/countries/at.m3u`],
@@ -20,6 +26,12 @@ const VORSCHLAEGE: [string, string][] = [
   ['Europa', `${IPTV_ORG}/regions/eur.m3u`],
   ['Alle Sender weltweit', RIESEN_LISTE],
   ['Free-TV', 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8'],
+  // Radio (radio-browser.info)
+  ['Radio Deutschland', radioLand('DE')],
+  ['Radio Österreich', radioLand('AT')],
+  ['Radio Schweiz', radioLand('CH')],
+  ['Radio weltweit (Top 5000)', radioWeltweit(5000)],
+  ['Alle Radiosender weltweit', radioWeltweit(100000)],
 ];
 
 export const vorschlagsQuellen = (): PlaylistSource[] =>
