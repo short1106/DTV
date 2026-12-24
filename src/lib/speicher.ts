@@ -1,6 +1,7 @@
 import { createStore, del, get, set } from 'idb-keyval';
-import type { Channel, FavoritEintrag, PlaylistSource, Pruefergebnis, Settings, VerlaufEintrag } from '../types';
+import type { Channel, FavoritEintrag, PlaylistSource, Pruefergebnis, Settings, VerlaufEintrag, VodItem, VodVerlaufEintrag } from '../types';
 import type { EpgStand } from './epg';
+import type { TmdbTreffer } from './vod/tmdb';
 
 const quellen = createStore('dulidan-quellen', 'quellen');
 const sender = createStore('dulidan-sender', 'sender');
@@ -8,7 +9,13 @@ const pruefungen = createStore('dulidan-pruefungen', 'pruefungen');
 const favoriten = createStore('dulidan-favoriten', 'favoriten');
 const verlauf = createStore('dulidan-verlauf', 'verlauf');
 const epg = createStore('dulidan-epg', 'epg');
+const vodListen = createStore('dulidan-vod', 'vod');
+const vodVerlauf = createStore('dulidan-vod-verlauf', 'vod-verlauf');
+const tmdb = createStore('dulidan-tmdb', 'tmdb');
 const ALLE = 'alle';
+
+/** Gespeicherter TMDB-Treffer, oder „leer" wenn es keinen Treffer gab. */
+export type TmdbStand = { treffer: TmdbTreffer } | { leer: true };
 
 export const speicher = {
   ladeQuellen: () => get<PlaylistSource[]>(ALLE, quellen),
@@ -25,6 +32,13 @@ export const speicher = {
   ladeEpg: () => get<EpgStand>(ALLE, epg),
   sichereEpg: (w: EpgStand) => set(ALLE, w, epg),
   loescheEpg: () => del(ALLE, epg),
+  ladeVod: (quelleId: string) => get<VodItem[]>(quelleId, vodListen),
+  sichereVod: (quelleId: string, w: VodItem[]) => set(quelleId, w, vodListen),
+  loescheVod: (quelleId: string) => del(quelleId, vodListen),
+  ladeVodVerlauf: () => get<VodVerlaufEintrag[]>(ALLE, vodVerlauf),
+  sichereVodVerlauf: (w: VodVerlaufEintrag[]) => set(ALLE, w, vodVerlauf),
+  ladeTmdb: (schluessel: string) => get<TmdbStand>(schluessel, tmdb),
+  sichereTmdb: (schluessel: string, w: TmdbStand) => set(schluessel, w, tmdb),
 };
 
 const EINSTELLUNGEN = 'dulidan-tv:einstellungen';
@@ -42,6 +56,9 @@ export const STANDARD: Settings = {
   sichtbarkeit: 'online',
   hinweisGelesen: false,
   onboardingFertig: false,
+  tmdbKey: '',
+  vodArchive: false,
+  vodMediathek: false,
 };
 
 export function ladeEinstellungen(): Settings {

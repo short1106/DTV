@@ -43,6 +43,15 @@ bezahlten APIs – alles passiert auf deinem Gerät.
 - **Eigener Xtream-Zugang**: Host/Benutzer/Passwort deines eigenen Abos eingeben,
   die App baut daraus eine Quelle und zeigt die Restlaufzeit. Abgelaufene Zugänge
   schalten sich automatisch ab.
+- **VOD-Bibliothek** (Filme & Serien): virtualisiertes Poster-Raster mit Genre-
+  Filter, Sortierung, entprellter Suche und einer „Weiterschauen"-Reihe. Quellen:
+  Xtream-VOD (Filme & Serien mit Staffeln/Folgen, automatische nächste Folge),
+  Internet Archive (gemeinfreie Filme) und öffentlich-rechtliche Mediatheken
+  (MediathekViewWeb). Dazu Deep-Link-Verweise auf Pluto TV, Joyn, Netzkino und
+  RTL+ („öffnet extern"). Der Player merkt sich die Position (alle 10 s) und fragt
+  beim nächsten Mal, ob du weiterschauen willst. Optional reichert ein
+  **TMDB-Schlüssel** Poster, Beschreibung und Genre an (ohne Schlüssel bleibt
+  alles beim Stand der Quelle). Komplett per D-Pad bedienbar.
 
 ## Entwicklung
 
@@ -117,6 +126,32 @@ oder Mixed-Content, versucht die App denselben Stream **einmalig ohne Dialog**
 
 In der Fire-TV-APK gibt es keine CORS-Sperre – dort wird, wenn möglich, direkt
 geladen.
+
+## VOD-Bibliothek einrichten
+
+Die **Bibliothek** sammelt Filme und Serien aus mehreren Quellen in einem
+Poster-Raster. Die Quellen stellst du unter **Einstellungen → Bibliothek** ein:
+
+- **Xtream-VOD** erscheint automatisch, sobald ein eigener Xtream-Zugang aktiv
+  ist (Quellen → Xtream). Filme und Serien (mit Staffeln/Folgen) kommen direkt
+  vom Anbieter; die nächste Folge startet automatisch.
+- **Internet Archive** (Schalter): gemeinfreie Filme. Die abspielbare MP4-Datei
+  wird erst beim Start aufgelöst.
+- **Mediatheken** (Schalter): Filme/Sendungen aus ARD, ZDF & Co. über
+  MediathekViewWeb, DRM-frei.
+- **Deep-Link-Dienste** (Pluto TV, Joyn, Netzkino, RTL+) stehen als externe
+  Verweise unten in der Bibliothek – sie öffnen den jeweiligen Dienst extern.
+
+**TMDB (optional):** Trag unter Einstellungen einen kostenlosen TMDB-v3-API-Key
+ein, dann füllt die App Poster, Beschreibung und Genre nach (gecacht in
+IndexedDB). Es werden nur Titel und Jahr an TMDB gesendet. Ohne Key funktioniert
+die Bibliothek trotzdem – nur mit den Metadaten der jeweiligen Quelle.
+
+Gleiche Titel aus mehreren Quellen werden über normalisierten Titel + Jahr
+zusammengeführt; die Quelle mit der höchsten Priorität (eigener Xtream-Zugang vor
+Mediathek vor Archive) liefert den Stream, fehlende Metadaten ergänzen die
+anderen. Angefangene Titel landen in „Weiterschauen"; der Player merkt sich die
+Position alle 10 Sekunden.
 
 ## Amazon Fire TV Stick (APK)
 

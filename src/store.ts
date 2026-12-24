@@ -2,13 +2,27 @@ import { useSyncExternalStore } from 'react';
 import { ladeEpg } from './lib/epg';
 import { istTv } from './lib/geraet';
 import { dedupliziere, parseM3u } from './lib/m3u';
-import { FEHLERTEXT, type FehlerArt, holeText, NetzFehler } from './lib/netz';
+import { artAusStatus, FEHLERTEXT, type FehlerArt, fetchMitLimit, holeText, NetzFehler } from './lib/netz';
 import { pruefeSender } from './lib/pruefung';
 import { ladeEinstellungen, sichereEinstellungen, speicher } from './lib/speicher';
 import { proxyZiel } from './lib/proxy';
 import { hash, hostVon, normalisiereUrl } from './lib/url';
 import { kontoProblem, leseKonto, m3uUrl, playerApiUrl, type XtreamLogin, xtreamId } from './lib/xtream';
 import { vorschlagsQuellen } from './lib/vorschlaege';
+import { mergeSchluessel, vereine } from './lib/vod/normalisierung';
+import {
+  leseFilme,
+  leseKategorien,
+  leseSerien,
+  leseSerienInfo,
+  serienInfoUrl,
+  serienUrl,
+  vodKategorienUrl,
+  vodStreamsUrl,
+} from './lib/vod/xtream-vod';
+import { archiveMetadatenUrl, ARCHIVE_QUELLE, archiveSucheUrl, leseArchive, waehleMp4 } from './lib/vod/archive';
+import { leseMediathek, MEDIATHEK_QUELLE, mediathekAnfrage } from './lib/vod/mediathek';
+import { leseTmdbTreffer, type TmdbTreffer, tmdbSucheUrl } from './lib/vod/tmdb';
 import type {
   Channel,
   FavoritEintrag,
@@ -18,6 +32,11 @@ import type {
   SenderStatus,
   Settings,
   VerlaufEintrag,
+  VodFolge,
+  VodFortschritt,
+  VodItem,
+  VodStaffel,
+  VodVerlaufEintrag,
 } from './types';
 
 export type Ladezustand = { art: 'laedt' } | { art: 'fehler'; grund: FehlerArt | null; text: string };
@@ -38,6 +57,8 @@ export interface Zustand {
   pruefung: { laeuft: boolean; fertig: number; gesamt: number };
   spielt: Channel | null;
   meldung: { text: string; id: number } | null;
+  vod: { items: VodItem[]; status: 'leer' | 'laedt' | 'fertig' | 'fehler'; geladen: number | null; fehler: string | null };
+  vodVerlauf: VodVerlaufEintrag[];
 }
 
 const start = ladeEinstellungen();
@@ -57,6 +78,8 @@ let zustand: Zustand = {
   pruefung: { laeuft: false, fertig: 0, gesamt: 0 },
   spielt: null,
   meldung: null,
+  vod: { items: [], status: 'leer', geladen: null, fehler: null },
+  vodVerlauf: [],
 };
 
 const hoerer = new Set<() => void>();
@@ -137,14 +160,16 @@ const TAG = 86_400_000;
 
 export async function starte(): Promise<void> {
   try {
-    const [quellen, favoriten, verlauf, gesichertePruefungen, epg] = await Promise.all([
+    const [quellen, favoriten, verlauf, gesichertePruefungen, epg, vodVerlauf] = await Promise.all([
       speicher.ladeQuellen(),
       speicher.ladeFavoriten(),
       speicher.ladeVerlauf(),
       speicher.ladePruefungen(),
       speicher.ladeEpg(),
+      speicher.ladeVodVerlauf(),
     ]);
     pruefungen = gesichertePruefungen ?? new Map();
+    vodVerlaufIndex = new Map((vodVerlauf ?? []).map((v) => [v.schluessel, v]));
     const aktuelle = quellen ?? vorschlagsQuellen();
     await Promise.all(
       aktuelle
@@ -160,6 +185,7 @@ export async function starte(): Promise<void> {
       favoriten: favs,
       favoritIds: new Set(favs.map((f) => f.sender.id)),
       verlauf: (verlauf ?? []).map((v) => ({ ...v, sender: mitStatus(v.sender) })),
+      vodVerlauf: vodVerlauf ?? [],
       ...(epgPasst ? { epg: epg.programme, epgStatus: { laedt: false, geladen: epg.geladen, fehler: null } } : {}),
     });
     mische();
@@ -517,3 +543,193 @@ async function starteAutoPruefung(): Promise<void> {
     .slice(0, 300);
   await pruefe(faellig, true);
 }
+
+/* ---------- VOD-Bibliothek ---------- */
+
+let vodVerlaufIndex = new Map<string, VodVerlaufEintrag>();
+let vodLauf = 0;
+
+function setzeVod(teil: Partial<Zustand['vod']>): void {
+  setze({ vod: { ...zustand.vod, ...teil } });
+}
+
+const vodProxy = (url: string): string => ueberProxyWenn(zustand.einstellungen.proxyAktiv, url);
+
+async function holeJson(url: string, init?: RequestInit): Promise<unknown> {
+  const { antwort, abbrechen } = await fetchMitLimit(url, 15_000, { cache: 'no-store', ...init });
+  try {
+    const art = artAusStatus(antwort.status);
+    if (art) throw new NetzFehler(art);
+    return await antwort.json();
+  } finally {
+    abbrechen();
+  }
+}
+
+/** Lädt Filme und Serien eines eigenen Xtream-Zugangs. */
+async function ladeXtreamVod(q: PlaylistSource): Promise<VodItem[]> {
+  const login = q.xtream;
+  if (!login) return [];
+  const [katRoh, filmRoh, serieRoh] = await Promise.all([
+    holeText(vodProxy(vodKategorienUrl(login))).then((t): unknown => JSON.parse(t)).catch(() => []),
+    holeText(vodProxy(vodStreamsUrl(login))).then((t): unknown => JSON.parse(t)),
+    holeText(vodProxy(serienUrl(login))).then((t): unknown => JSON.parse(t)).catch(() => []),
+  ]);
+  const kats = new Map(leseKategorien(katRoh).map((k) => [k.id, k.name]));
+  const items = [...leseFilme(filmRoh, login, q.id, q.name, (id) => kats.get(id) ?? null), ...leseSerien(serieRoh, q.id, q.name)];
+  ablage(speicher.sichereVod(q.id, items));
+  return items;
+}
+
+async function ladeArchiveVod(suche: string): Promise<VodItem[]> {
+  const items = leseArchive(await holeJson(archiveSucheUrl(suche)), 'Internet Archive');
+  ablage(speicher.sichereVod(ARCHIVE_QUELLE, items));
+  return items;
+}
+
+async function ladeMediathekVod(suche: string): Promise<VodItem[]> {
+  const { url, koerper } = mediathekAnfrage(suche);
+  const roh = await holeJson(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: koerper });
+  const items = leseMediathek(roh, 'Mediatheken');
+  ablage(speicher.sichereVod(MEDIATHEK_QUELLE, items));
+  return items;
+}
+
+interface VodQuelle {
+  id: string;
+  laden: () => Promise<VodItem[]>;
+}
+
+function vodQuellen(suche: string): VodQuelle[] {
+  const liste: VodQuelle[] = [];
+  for (const q of zustand.quellen) if (q.aktiv && q.xtream) liste.push({ id: q.id, laden: () => ladeXtreamVod(q) });
+  if (zustand.einstellungen.vodArchive) liste.push({ id: ARCHIVE_QUELLE, laden: () => ladeArchiveVod(suche) });
+  if (zustand.einstellungen.vodMediathek) liste.push({ id: MEDIATHEK_QUELLE, laden: () => ladeMediathekVod(suche) });
+  return liste;
+}
+
+/** Baut die Bibliothek aus allen aktiven VOD-Quellen zusammen. */
+export async function ladeBibliothek(o: { force?: boolean; suche?: string } = {}): Promise<void> {
+  const lauf = ++vodLauf;
+  const quellen = vodQuellen(o.suche?.trim() ?? '');
+  if (!quellen.length) {
+    setzeVod({ items: [], status: 'leer', fehler: null });
+    return;
+  }
+  // Ohne „force" erst den gespeicherten Stand zeigen, dann im Hintergrund auffrischen.
+  if (!o.force && zustand.vod.status === 'leer') {
+    const gespeichert = (await Promise.all(quellen.map((q) => speicher.ladeVod(q.id).catch(() => undefined)))).flatMap((x) => x ?? []);
+    if (lauf !== vodLauf) return;
+    if (gespeichert.length) setzeVod({ items: vereine(gespeichert), status: 'fertig', geladen: null, fehler: null });
+  }
+  if (zustand.vod.status !== 'fertig') setzeVod({ status: 'laedt', fehler: null });
+  const ergebnisse = await Promise.allSettled(quellen.map((q) => q.laden()));
+  if (lauf !== vodLauf) return;
+  const alle = ergebnisse.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  if (!alle.length && ergebnisse.every((r) => r.status === 'rejected')) {
+    const erste = ergebnisse.find((r): r is PromiseRejectedResult => r.status === 'rejected')?.reason;
+    setzeVod({ status: 'fehler', fehler: erste instanceof NetzFehler ? FEHLERTEXT[erste.art].titel : 'Die Bibliothek ließ sich nicht laden.' });
+    return;
+  }
+  setzeVod({ items: vereine(alle), status: 'fertig', geladen: Date.now(), fehler: null });
+}
+
+export function findeVod(id: string): VodItem | null {
+  return zustand.vod.items.find((i) => i.id === id) ?? null;
+}
+
+/** Lädt die Staffeln/Folgen einer Xtream-Serie nach und merkt sie am Eintrag. */
+export async function ladeStaffeln(item: VodItem): Promise<VodStaffel[]> {
+  if (item.staffeln) return item.staffeln;
+  const q = zustand.quellen.find((x) => x.id === item.quelleId);
+  if (!q?.xtream || item.extern?.dienst !== 'xtream-series') return [];
+  const roh: unknown = JSON.parse(await holeText(vodProxy(serienInfoUrl(q.xtream, item.extern.url))));
+  const staffeln = leseSerienInfo(roh, q.xtream);
+  setzeVod({ items: zustand.vod.items.map((i) => (i.id === item.id ? { ...i, staffeln } : i)) });
+  return staffeln;
+}
+
+/** Ermittelt die abspielbare Adresse eines Films oder einer Folge. */
+export async function loeseVodStream(item: VodItem, folge?: VodFolge): Promise<string | null> {
+  if (folge) return folge.streamUrl;
+  if (item.streamUrl) return item.streamUrl;
+  if (item.extern?.dienst === ARCHIVE_QUELLE) {
+    try {
+      return waehleMp4(await holeJson(archiveMetadatenUrl(item.extern.url)), item.extern.url);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function verschmelzeTmdb(item: VodItem, t: TmdbTreffer): VodItem {
+  return {
+    ...item,
+    tmdbId: item.tmdbId ?? t.tmdbId,
+    posterUrl: item.posterUrl ?? t.posterUrl,
+    beschreibung: item.beschreibung ?? t.beschreibung,
+    jahr: item.jahr ?? t.jahr,
+    genre: item.genre.length ? item.genre : t.genre,
+  };
+}
+
+/** Reichert einen Eintrag über TMDB an (Poster, Beschreibung, Genre). Ohne Schlüssel passiert nichts. */
+export async function reichereVodAn(item: VodItem): Promise<void> {
+  const key = zustand.einstellungen.tmdbKey.trim();
+  if (!key || (item.tmdbId && item.posterUrl && item.beschreibung)) return;
+  const schluessel = mergeSchluessel(item);
+  let treffer: TmdbTreffer | null = null;
+  const stand = await speicher.ladeTmdb(schluessel).catch(() => undefined);
+  if (stand) {
+    treffer = 'leer' in stand ? null : stand.treffer;
+  } else {
+    try {
+      treffer = leseTmdbTreffer(await holeJson(tmdbSucheUrl(key, item.typ, item.titel, item.jahr)));
+    } catch {
+      return;
+    }
+    ablage(speicher.sichereTmdb(schluessel, treffer ? { treffer } : { leer: true }));
+  }
+  if (!treffer) return;
+  setzeVod({ items: zustand.vod.items.map((i) => (i.id === item.id ? verschmelzeTmdb(i, treffer) : i)) });
+}
+
+/* ---------- VOD-Fortschritt / Weiterschauen ---------- */
+
+export const vodSchluessel = (item: VodItem, folge?: VodFolge | null): string => (folge ? `${item.id}#${folge.id}` : item.id);
+
+export function vodFortschritt(schluessel: string): VodFortschritt | null {
+  return vodVerlaufIndex.get(schluessel)?.fortschritt ?? null;
+}
+
+function setzeVodVerlauf(liste: VodVerlaufEintrag[]): void {
+  vodVerlaufIndex = new Map(liste.map((v) => [v.schluessel, v]));
+  setze({ vodVerlauf: liste });
+  ablage(speicher.sichereVodVerlauf(liste));
+}
+
+const VOD_VERLAUF_MAX = 40;
+
+/** Merkt die Abspielposition. Ist der Film fast zu Ende, fliegt er aus „Weiterschauen". */
+export function merkeVodFortschritt(item: VodItem, folge: VodFolge | null, sekunde: number, dauer: number): void {
+  const schluessel = vodSchluessel(item, folge);
+  const fertig = dauer > 0 && sekunde / dauer > 0.95;
+  const rest = zustand.vodVerlauf.filter((v) => v.schluessel !== schluessel);
+  if (fertig) {
+    setzeVodVerlauf(rest);
+    return;
+  }
+  const eintrag: VodVerlaufEintrag = {
+    schluessel,
+    vodId: item.id,
+    folgeId: folge?.id ?? null,
+    titel: folge ? `${item.titel} – ${folge.titel}` : item.titel,
+    posterUrl: item.posterUrl,
+    typ: item.typ,
+    fortschritt: { sekunde, dauer, zuletzt: Date.now() },
+  };
+  setzeVodVerlauf([eintrag, ...rest].slice(0, VOD_VERLAUF_MAX));
+}
+
+export const leereVodVerlauf = (): void => setzeVodVerlauf([]);

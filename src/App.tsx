@@ -1,5 +1,6 @@
 import { App as NativeApp } from '@capacitor/app';
 import { useEffect, useRef, useState } from 'react';
+import { Bibliothek } from './ansichten/Bibliothek';
 import { Einstellungen } from './ansichten/Einstellungen';
 import { Hinweis, Onboarding } from './ansichten/Einstieg';
 import { Anmeldung, Konto } from './ansichten/Konto';
@@ -9,6 +10,8 @@ import { Quellen } from './ansichten/Quellen';
 import { Sender } from './ansichten/Sender';
 import { Start } from './ansichten/Start';
 import { Suche } from './ansichten/Suche';
+import { VodDetail } from './ansichten/VodDetail';
+import { VodPlayer } from './ansichten/VodPlayer';
 import { KontextMenue } from './komponenten/KontextMenue';
 import { Vorspann, Wortmarke } from './komponenten/Marke';
 import { useJetzt } from './komponenten/SenderTeile';
@@ -36,6 +39,7 @@ const HAUPT: [Ansicht, string][] = [
   ['start', 'Start'],
   ['sender', 'Sender'],
   ['programm', 'Programm'],
+  ['bibliothek', 'Bibliothek'],
 ];
 const NEBEN: [Ansicht, string][] = [
   ['suche', 'Suche'],
@@ -180,11 +184,21 @@ export function App() {
     document.documentElement.classList.toggle('tv', tv);
   }, [tv]);
 
-  // Die Ansicht unter dem Player bleibt erhalten, damit man danach an derselben Stelle weitermacht.
-  const [basis, setBasis] = useState<Ansicht>(route.ansicht === 'player' ? 'sender' : route.ansicht);
-  if (route.ansicht !== 'player' && route.ansicht !== basis) setBasis(route.ansicht);
+  // Die Ansicht unter dem Player/Overlay bleibt erhalten, damit man danach an derselben Stelle weitermacht.
+  const anfangsBasis: Ansicht =
+    route.ansicht === 'player' ? 'sender' : route.ansicht === 'vod' || route.ansicht === 'vodplayer' ? 'bibliothek' : route.ansicht;
+  const [basis, setBasis] = useState<Ansicht>(anfangsBasis);
+  if (route.ansicht !== 'player' && route.ansicht !== 'vod' && route.ansicht !== 'vodplayer' && route.ansicht !== basis) setBasis(route.ansicht);
   const spielt = route.ansicht === 'player' && bereit ? findeSender(route.senderId) : null;
-  const imPlayer = spielt !== null;
+  const ueberlagerung =
+    route.ansicht === 'player'
+      ? spielt && <Player sender={spielt} />
+      : route.ansicht === 'vod' && bereit
+        ? <VodDetail vodId={route.vodId} />
+        : route.ansicht === 'vodplayer' && bereit
+          ? <VodPlayer vodId={route.vodId} folgeId={route.folge} />
+          : null;
+  const imPlayer = ueberlagerung != null;
   const letzterFokus = useRef<HTMLElement | null>(null);
   const stufe = !bereit || !kontoBereit
     ? 'laden'
@@ -233,7 +247,7 @@ export function App() {
   if (stufe === 'hinweis') return <Hinweis />;
   if (stufe === 'onboarding') return <Onboarding />;
 
-  const Inhalt = { start: Start, sender: Sender, programm: Programm, suche: Suche, quellen: Quellen, konto: Konto, einstellungen: Einstellungen }[basis];
+  const Inhalt = { start: Start, sender: Sender, programm: Programm, bibliothek: Bibliothek, suche: Suche, quellen: Quellen, konto: Konto, einstellungen: Einstellungen }[basis];
   return (
     <>
       <Vorspann />
@@ -251,7 +265,7 @@ export function App() {
         </main>
         <Fussleiste aktiv={basis} />
       </div>
-      {spielt && <Player sender={spielt} />}
+      {ueberlagerung}
       {menue && <KontextMenue senderId={menue.senderId} schliessen={schliesse} />}
       <div role="status" className="rand-sicher pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center max-md:mb-16">
         {meldung && <p className="rein rounded-full bg-text px-6 py-3 font-semibold text-grund">{meldung.text}</p>}

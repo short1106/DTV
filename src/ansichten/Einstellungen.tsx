@@ -38,6 +38,40 @@ function AdressFeld({ label, wert, platzhalter, speichere }: { label: string; we
   );
 }
 
+/** Freitextfeld (ohne URL-Prüfung), z. B. für den TMDB-Schlüssel. */
+function TextFeld({ label, wert, platzhalter, speichere }: { label: string; wert: string; platzhalter: string; speichere: (w: string) => void }) {
+  const [text, setText] = useState(wert);
+  const [stand, setStand] = useState(wert);
+  if (stand !== wert) {
+    setStand(wert);
+    setText(wert);
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        speichere(text.trim());
+      }}
+      className="flex max-w-2xl flex-wrap gap-2"
+    >
+      <input
+        type="text"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        aria-label={label}
+        placeholder={platzhalter}
+        autoCapitalize="none"
+        autoComplete="off"
+        spellCheck={false}
+        className="eingabe min-w-0 flex-1 basis-60"
+      />
+      <button type="submit" className="knopf">
+        Speichern
+      </button>
+    </form>
+  );
+}
+
 const ABSCHNITT = 'mb-6 rounded-3xl bg-flaeche px-5 py-4';
 
 export function Einstellungen() {
@@ -158,6 +192,40 @@ export function Einstellungen() {
             void testeProxy(proxyUrl).then((r) => melde(r.meldung));
           }}
         />
+      </section>
+
+      <section aria-labelledby="e-bib" className={ABSCHNITT}>
+        <h2 id="e-bib" className="text-2xl font-extrabold">
+          Bibliothek (Filme & Serien)
+        </h2>
+        <Schalter
+          titel="Internet Archive"
+          hinweis="Gemeinfreie Filme (öffentlich zugänglich). Läuft auch ohne eigenen Zugang."
+          an={e.vodArchive}
+          setze={(vodArchive) => setzeEinstellungen({ vodArchive })}
+        />
+        <Schalter
+          titel="Öffentlich-rechtliche Mediatheken"
+          hinweis="Filme und Sendungen aus ARD, ZDF & Co. (MediathekViewWeb). DRM-frei."
+          an={e.vodMediathek}
+          setze={(vodMediathek) => setzeEinstellungen({ vodMediathek })}
+        />
+        <p className="mb-3 mt-4 max-w-prose text-sm text-leise">
+          TMDB-Schlüssel (optional): reichert Titel um Poster, Beschreibung und Genre an. Ohne Schlüssel bleibt alles beim Stand der Quelle.
+          Es werden nur Titel und Jahr gesendet.
+        </p>
+        <TextFeld
+          label="TMDB-API-Schlüssel"
+          wert={e.tmdbKey}
+          platzhalter="v3-API-Key von themoviedb.org"
+          speichere={(tmdbKey) => {
+            setzeEinstellungen({ tmdbKey });
+            melde(tmdbKey ? 'TMDB-Schlüssel gespeichert' : 'TMDB-Schlüssel entfernt');
+          }}
+        />
+        <p className="mt-1 text-xs text-leise">
+          Xtream-VOD erscheint automatisch, sobald ein Xtream-Zugang aktiv ist.
+        </p>
       </section>
 
       <section aria-labelledby="e-ueber" className={ABSCHNITT}>

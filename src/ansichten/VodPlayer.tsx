@@ -1,0 +1,281 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Symbol } from '../komponenten/Symbol';
+import { ARCHIVE_QUELLE } from '../lib/vod/archive';
+import { FEHLERTEXT, type FehlerArt } from '../lib/netz';
+import { spieleVod, zurueck } from '../lib/navigation';
+import { starteWiedergabe } from '../lib/wiedergabe';
+import { ladeStaffeln, lies, loeseVodStream, merkeVodFortschritt, proxyBasis, reichereVodAn, useApp, vodFortschritt, vodSchluessel } from '../store';
+import type { VodFolge, VodItem } from '../types';
+
+function zeit(sek: number): string {
+  if (!Number.isFinite(sek)) return '0:00';
+  const s = Math.floor(sek % 60);
+  const m = Math.floor(sek / 60) % 60;
+  const h = Math.floor(sek / 3600);
+  const mm = `${String(m).padStart(h ? 2 : 1, '0')}:${String(s).padStart(2, '0')}`;
+  return h ? `${h}:${mm}` : mm;
+}
+
+/** Alle Folgen einer Serie in Reihenfolge, über alle Staffeln. */
+function alleFolgen(item: VodItem): VodFolge[] {
+  return (item.staffeln ?? []).flatMap((s) => s.folgen);
+}
+
+type Phase = { art: 'laedt' } | { art: 'spielt' } | { art: 'fehler'; grund: FehlerArt } | { art: 'extern' };
+
+export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string | null }) {
+  const item = useApp((z) => z.vod.items.find((i) => i.id === vodId) ?? null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [phase, setPhase] = useState<Phase>({ art: 'laedt' });
+  const [bereitFolgen, setBereitFolgen] = useState(false);
+  const [resume, setResume] = useState<number | null>(null);
+  const [dauer, setDauer] = useState(0);
+  const [stand, setStand] = useState(0);
+  const [laeuft, setLaeuft] = useState(true);
+
+  // Serienfolgen sicherstellen.
+  useEffect(() => {
+    if (!item) return;
+    if (item.typ !== 'serie' || item.staffeln) {
+      setBereitFolgen(true);
+      return;
+    }
+    void ladeStaffeln(item)
+      .catch(() => undefined)
+      .finally(() => setBereitFolgen(true));
+  }, [item]);
+
+  const folge = item && folgeId ? alleFolgen(item).find((f) => f.id === folgeId) ?? null : null;
+  const folgen = item ? alleFolgen(item) : [];
+  const index = folge ? folgen.findIndex((f) => f.id === folge.id) : -1;
+  const naechste = index >= 0 ? folgen[index + 1] ?? null : null;
+  const vorige = index > 0 ? folgen[index - 1] ?? null : null;
+  const schluessel = item ? vodSchluessel(item, folge) : '';
+
+  const merke = useCallback(() => {
+    const v = video.current;
+    if (!item || !v || !v.currentTime) return;
+    merkeVodFortschritt(item, folge, v.currentTime, v.duration || 0);
+  }, [item, folge]);
+
+  // Metadaten für TMDB (Titel/Poster für „Weiterschauen").
+  useEffect(() => {
+    if (item && lies().einstellungen.tmdbKey.trim() && !item.posterUrl) void reichereVodAn(item);
+  }, [item]);
+
+  // Stream auflösen und starten.
+  useEffect(() => {
+    const v = video.current;
+    if (!item || !bereitFolgen || !v) return;
+    if (item.typ === 'serie' && !folge) {
+      setPhase({ art: 'fehler', grund: 'format' });
+      return;
+    }
+    let stoppe: (() => void) | null = null;
+    let abbruch = false;
+    const gespeichert = vodFortschritt(schluessel);
+    setPhase({ art: 'laedt' });
+
+    void loeseVodStream(item, folge ?? undefined).then((url) => {
+      if (abbruch) return;
+      if (!url) {
+        setPhase({ art: 'extern' });
+        return;
+      }
+      stoppe = starteWiedergabe(v, url, {
+        proxyBasis: proxyBasis() || null,
+        proxyErzwingen: lies().einstellungen.proxyAktiv,
+        qualitaet: lies().einstellungen.bevorzugteQualitaet,
+        beiFehler: (grund) => {
+          if (!abbruch) setPhase({ art: 'fehler', grund });
+        },
+      });
+    });
+
+    const beiMeta = (): void => {
+      setDauer(v.duration || 0);
+      const ab = gespeichert?.sekunde ?? 0;
+      if (ab > 30 && (v.duration === 0 || ab < v.duration * 0.95)) setResume(ab);
+      else void v.play().catch(() => undefined);
+    };
+    const beiSpiel = (): void => {
+      setPhase({ art: 'spielt' });
+      setLaeuft(true);
+    };
+    const beiZeit = (): void => setStand(v.currentTime);
+    const beiPause = (): void => setLaeuft(false);
+    const beiEnde = (): void => {
+      merke();
+      if (item.typ === 'serie' && naechste) spieleVod(item.id, naechste.id);
+    };
+    v.addEventListener('loadedmetadata', beiMeta);
+    v.addEventListener('playing', beiSpiel);
+    v.addEventListener('timeupdate', beiZeit);
+    v.addEventListener('pause', beiPause);
+    v.addEventListener('ended', beiEnde);
+    const uhr = setInterval(merke, 10_000);
+
+    return () => {
+      abbruch = true;
+      clearInterval(uhr);
+      merke();
+      v.removeEventListener('loadedmetadata', beiMeta);
+      v.removeEventListener('playing', beiSpiel);
+      v.removeEventListener('timeupdate', beiZeit);
+      v.removeEventListener('pause', beiPause);
+      v.removeEventListener('ended', beiEnde);
+      stoppe?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item, bereitFolgen, schluessel]);
+
+  if (!item) {
+    return (
+      <div data-ebene="player" className="fixed inset-0 z-10 flex flex-col items-start justify-center gap-3 bg-grund rand-sicher">
+        <h1 className="text-4xl font-extrabold">Nicht gefunden</h1>
+        <button type="button" data-start className="knopf knopf-haupt" onClick={() => zurueck()}>
+          Zurück
+        </button>
+      </div>
+    );
+  }
+
+  const titel = folge ? `${item.titel} – ${folge.titel}` : item.titel;
+  const spiele = (): void => void video.current?.play().catch(() => undefined);
+  const springe = (d: number): void => {
+    const v = video.current;
+    if (v) v.currentTime = Math.max(0, Math.min(v.duration || Infinity, v.currentTime + d));
+  };
+  const starteVonResume = (ab: number | null): void => {
+    const v = video.current;
+    if (v && ab) v.currentTime = ab;
+    setResume(null);
+    spiele();
+  };
+
+  return (
+    <div data-ebene="player" className="fixed inset-0 z-10 flex flex-col gap-3 overflow-hidden bg-grund rand-sicher">
+      <div className="flex items-center gap-4">
+        <button type="button" aria-label="Zurück" className="balken flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center rounded-full bg-erhoben hover:bg-linie" onClick={() => zurueck()}>
+          <Symbol name="zurueck" />
+        </button>
+        <h1 className="min-w-0 flex-1 truncate text-2xl font-extrabold md:text-3xl">{titel}</h1>
+        {item.typ === 'serie' && (
+          <div className="flex gap-2">
+            <button type="button" className="knopf" disabled={!vorige} onClick={() => vorige && spieleVod(item.id, vorige.id)}>
+              Vorige
+            </button>
+            <button type="button" className="knopf" disabled={!naechste} onClick={() => naechste && spieleVod(item.id, naechste.id)}>
+              Nächste Folge
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="relative min-h-0 flex-1">
+        <video ref={video} playsInline className="h-full w-full rounded-2xl bg-black" />
+
+        {phase.art === 'laedt' && !resume && (
+          <div className="absolute inset-0 flex items-center justify-center" aria-busy="true">
+            <p className="rein rounded-full bg-black/70 px-5 py-2 font-semibold">Wird geladen …</p>
+          </div>
+        )}
+
+        {resume !== null && (
+          <div role="dialog" aria-label="Weiterschauen" className="absolute inset-0 flex items-center justify-center bg-black/60">
+            <div className="rein max-w-sm rounded-3xl bg-flaeche p-6">
+              <h2 className="text-2xl font-extrabold">Weiterschauen?</h2>
+              <p className="mt-1 text-leise">Du warst bei {zeit(resume)}.</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button type="button" data-start className="knopf knopf-haupt" onClick={() => starteVonResume(resume)}>
+                  Ab {zeit(resume)} weiter
+                </button>
+                <button type="button" className="knopf" onClick={() => starteVonResume(0)}>
+                  Von vorn
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {phase.art === 'fehler' && <VodFehler grund={phase.grund} item={item} />}
+        {phase.art === 'extern' && <VodExternHinweis item={item} />}
+      </div>
+
+      {(phase.art === 'spielt' || phase.art === 'laedt') && resume === null && (
+        <div className="flex items-center gap-3">
+          <button type="button" aria-label={laeuft ? 'Pause' : 'Abspielen'} data-start className="balken flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center rounded-full bg-akzent text-grund" onClick={() => (laeuft ? video.current?.pause() : spiele())}>
+            <Symbol name={laeuft ? 'pause' : 'play'} gefuellt={!laeuft} className="h-7 w-7" />
+          </button>
+          <button type="button" aria-label="10 Sekunden zurück" className="knopf" onClick={() => springe(-10)}>
+            −10s
+          </button>
+          <span className="tabular-nums text-sm text-leise">{zeit(stand)}</span>
+          <input
+            type="range"
+            aria-label="Position"
+            min={0}
+            max={dauer || 0}
+            value={Math.min(stand, dauer || 0)}
+            onChange={(e) => {
+              const v = video.current;
+              if (v) v.currentTime = Number(e.target.value);
+            }}
+            className="min-w-0 flex-1 accent-akzent"
+          />
+          <span className="tabular-nums text-sm text-leise">{zeit(dauer)}</span>
+          <button type="button" aria-label="10 Sekunden vor" className="knopf" onClick={() => springe(10)}>
+            +10s
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VodFehler({ grund, item }: { grund: FehlerArt; item: VodItem }) {
+  const knopf = useRef<HTMLButtonElement>(null);
+  useEffect(() => knopf.current?.focus(), []);
+  const { titel, text } = FEHLERTEXT[grund];
+  const externUrl = item.extern?.dienst === ARCHIVE_QUELLE ? `https://archive.org/details/${item.extern.url}` : item.extern?.url;
+  return (
+    <div role="alert" className="absolute inset-0 flex items-center justify-center bg-black/70">
+      <div className="max-w-md rounded-3xl bg-flaeche p-6">
+        <h2 className="text-2xl font-extrabold">{titel}</h2>
+        <p className="mt-2 text-leise">{text}</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button ref={knopf} type="button" className="knopf knopf-haupt" onClick={() => zurueck()}>
+            Zurück
+          </button>
+          {externUrl && (
+            <a href={externUrl} target="_blank" rel="noreferrer" className="knopf">
+              Extern öffnen ↗
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VodExternHinweis({ item }: { item: VodItem }) {
+  const url = item.extern?.dienst === ARCHIVE_QUELLE ? `https://archive.org/details/${item.extern.url}` : item.extern?.url;
+  return (
+    <div className="absolute inset-0 flex items-center justify-center bg-black/70">
+      <div className="max-w-md rounded-3xl bg-flaeche p-6">
+        <h2 className="text-2xl font-extrabold">Kein direkter Stream</h2>
+        <p className="mt-2 text-leise">Dieser Titel ließ sich nicht direkt laden. Du kannst ihn extern ansehen.</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button type="button" data-start className="knopf knopf-haupt" onClick={() => zurueck()}>
+            Zurück
+          </button>
+          {url && (
+            <a href={url} target="_blank" rel="noreferrer" className="knopf">
+              Extern öffnen ↗
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
