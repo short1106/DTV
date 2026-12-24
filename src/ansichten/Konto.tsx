@@ -107,7 +107,7 @@ function Anmeldung() {
           {laeuft ? 'Schlüssel wird geschmiedet …' : neu ? 'Registrieren' : 'Anmelden'}
         </button>
         {text && (
-          <p role={text.fehler ? 'alert' : 'status'} className={text.fehler ? 'text-fehler' : 'text-cyan'}>
+          <p role={text.fehler ? 'alert' : 'status'} className={text.fehler ? 'text-fehler' : 'text-akzent'}>
             {text.text}
           </p>
         )}
@@ -144,7 +144,7 @@ function Avatar({ name, className }: { name: string; className: string }) {
     .map((w) => w.charAt(0).toUpperCase())
     .join('');
   return (
-    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-cyan-tief font-bold text-cyan ${className}`}>
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-akzent-tief font-bold text-akzent ${className}`}>
       {initialen || '?'}
     </span>
   );
@@ -171,7 +171,7 @@ function FreundZeile({ freund, serverZeit }: { freund: Freund; serverZeit: numbe
           <span className="truncate">{freund.name || 'Ohne Namen'}</span>
           <Rolle rolle={freund.role} />
         </span>
-        <span className={`block truncate text-sm ${status ? 'text-cyan' : 'text-leise'}`}>
+        <span className={`block truncate text-sm ${status ? 'text-akzent' : 'text-leise'}`}>
           {offen ? (freund.dir === 'in' ? 'möchte mit dir befreundet sein' : 'Anfrage gesendet') : (status ?? 'offline')}
         </span>
       </span>
@@ -278,7 +278,7 @@ function Profil() {
           </button>
         </form>
         {antwort && (
-          <p role="status" className={`mt-2 text-sm ${antwort.ok ? 'text-cyan' : 'text-fehler'}`}>
+          <p role="status" className={`mt-2 text-sm ${antwort.ok ? 'text-akzent' : 'text-fehler'}`}>
             {antwort.text}
           </p>
         )}

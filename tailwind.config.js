@@ -11,7 +11,7 @@ export default {
         platte: '#e9e4f2',
         text: '#f6f3fa',
         leise: '#bcb0cd',
-        cyan: { DEFAULT: '#22d3ee', tief: '#0d3644' },
+        akzent: { DEFAULT: '#cb82ff', tief: '#3d1c61' },
         fehler: '#ff9b8a',
         warnung: '#ffd27a',
       },

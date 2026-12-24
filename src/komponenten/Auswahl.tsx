@@ -52,7 +52,7 @@ export function Schalter({ titel, hinweis, an, setze }: { titel: string; hinweis
       </span>
       <span
         aria-hidden="true"
-        className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${an ? 'bg-cyan' : 'bg-linie'}`}
+        className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${an ? 'bg-akzent' : 'bg-linie'}`}
       >
         <span className={`h-5 w-5 rounded-full transition-transform ${an ? 'translate-x-5 bg-grund' : 'bg-text'}`} />
       </span>

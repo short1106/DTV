@@ -1,7 +1,8 @@
 import { spieleAb } from '../lib/navigation';
 import { useApp } from '../store';
 import type { Channel } from '../types';
-import { FavoritKnopf, Hervorgehoben, SenderBadges, SenderLogo, useProgramm } from './SenderTeile';
+import { FavoritKnopf, Hervorgehoben, SenderBadges, useProgramm } from './SenderTeile';
+import { SenderLogo } from './SenderLogo';
 import { VirtuelleListe } from './VirtuelleListe';
 
 function SenderZeile({ sender, suche, start }: { sender: Channel; suche: string; start: boolean }) {
@@ -14,7 +15,7 @@ function SenderZeile({ sender, suche, start }: { sender: Channel; suche: string;
         onClick={() => spieleAb(sender.id)}
         className={`balken flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 text-left hover:bg-flaeche ${sender.status === 'tot' ? 'opacity-60 focus:opacity-100' : ''}`}
       >
-        <SenderLogo sender={sender} className="h-[2.75rem] w-[4.4rem]" />
+        <SenderLogo sender={sender} className="h-[2.75rem] w-[4.4rem] rounded-xl" />
         {sender.nummer && (
           <span className="balken-leise w-10 shrink-0 text-right text-lg tabular-nums text-leise max-md:hidden">{sender.nummer}</span>
         )}

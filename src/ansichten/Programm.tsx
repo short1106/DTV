@@ -1,11 +1,12 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { Bild } from '../komponenten/Bild';
+import { SenderLogo } from '../komponenten/SenderLogo';
 import { useJetzt } from '../komponenten/SenderTeile';
 import { VirtuelleListe } from '../komponenten/VirtuelleListe';
 import { epgSchluessel } from '../lib/epg';
 import { geheZu, spieleAb } from '../lib/navigation';
 import { bloecke, fensterStart, zeitmarken } from '../lib/programmplan';
-import { senderbild } from '../lib/senderbild';
+import { useLogo } from '../lib/logos';
+import { blockfarbe, senderbild } from '../lib/senderbild';
 import { uhrzeit } from '../lib/text';
 import { melde, useApp } from '../store';
 import type { Channel, Programm as Sendung } from '../types';
@@ -26,12 +27,13 @@ interface Wahl {
 }
 
 function Zeile({ sender, liste, von, bis, zeit, waehle }: { sender: Channel; liste: readonly Sendung[]; von: number; bis: number; zeit: number; waehle: (w: Wahl) => void }) {
-  const bild = senderbild(sender);
+  const { stand } = useLogo(sender);
+  const farbe = blockfarbe(stand?.farbe?.farbe ?? senderbild(sender).grund);
   return (
     <div className="flex h-full gap-2 pb-1.5" data-sender={sender.id}>
       <span className="relative w-[4.6rem] shrink-0 overflow-hidden rounded-xl md:w-[8.5rem]">
-        <Bild bild={bild} />
-        <span className="absolute inset-x-0 bottom-0 truncate bg-grund/85 px-2 py-0.5 text-xs font-bold md:text-sm">{sender.name}</span>
+        <SenderLogo sender={sender} rand="0.25rem 0.6rem" className="h-[calc(100%-1rem)] w-full" />
+        <span className="absolute inset-x-0 bottom-0 truncate bg-erhoben px-2 text-xs font-bold leading-4">{sender.name}</span>
       </span>
       <span className="relative min-w-0 flex-1">
         {bloecke(liste, von, bis, zeit).map(({ programm, links, breite, laeuft }) => (
@@ -45,8 +47,8 @@ function Zeile({ sender, liste, von, bis, zeit, waehle }: { sender: Channel; lis
               if (laeuft) spieleAb(sender.id);
               else melde(`„${programm.titel}“ beginnt um ${uhrzeit(programm.start)} Uhr auf ${sender.name}.`);
             }}
-            className="balken absolute inset-y-0 overflow-hidden rounded-xl border-r-4 border-grund bg-flaeche px-3 text-left font-bold"
-            style={{ left: `${links}%`, width: `${breite}%`, ...(laeuft ? { background: bild.grund, color: bild.schrift } : {}) }}
+            className="balken wachsen absolute inset-y-0 overflow-hidden rounded-xl border-r-4 border-grund bg-flaeche px-3 text-left font-bold"
+            style={{ left: `${links}%`, width: `${breite}%`, animationDelay: `${links * 2}ms`, ...(laeuft ? { background: farbe.grund, color: farbe.schrift } : {}) }}
             data-laeuft={laeuft || undefined}
           >
             <span className="block truncate">{programm.titel}</span>
@@ -101,7 +103,7 @@ export function Programm() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-2 flex min-h-[3.4rem] flex-wrap items-end justify-between gap-x-6">
-        <h1 className="min-w-0 max-w-full truncate text-3xl font-extrabold leading-tight md:text-5xl">{wahl?.sendung.titel ?? 'Programm'}</h1>
+        <h1 key={wahl?.sendung.titel} className="rein min-w-0 max-w-full truncate text-3xl font-extrabold leading-tight md:text-5xl">{wahl?.sendung.titel ?? 'Programm'}</h1>
         <p className="min-h-[1.5rem] text-leise">
           {wahl
             ? `${wahl.sender.name}, ${uhrzeit(wahl.sendung.start)} bis ${uhrzeit(wahl.sendung.ende)}`
@@ -114,7 +116,7 @@ export function Programm() {
             {uhrzeit(z)}
           </span>
         ))}
-        <span className="absolute -bottom-2 h-2 w-1 rounded-full bg-cyan" style={{ left: `${((zeit - von) / (bis - von)) * 100}%` }} />
+        <span className="absolute -bottom-2 h-2 w-1 rounded-full bg-akzent" style={{ left: `${((zeit - von) / (bis - von)) * 100}%` }} />
       </div>
       <VirtuelleListe
         eintraege={zeilen}

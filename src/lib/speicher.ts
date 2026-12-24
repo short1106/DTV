@@ -35,6 +35,7 @@ export const STANDARD: Settings = {
   epgUrl: '',
   tvModus: 'auto',
   autoplay: true,
+  liveVorschau: true,
   bevorzugteQualitaet: 'auto',
   toteAusblenden: true,
   autoPruefung: true,
