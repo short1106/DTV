@@ -95,7 +95,24 @@ jobs:
         env:
           DULIDAN_KEYSTORE: ${{ runner.temp }}/dulidan.jks
           DULIDAN_KEYSTORE_PASSWORT: ${{ secrets.DULIDAN_KEYSTORE_PASSWORT }}
-        run: ./gradlew :app:assembleRelease --no-daemon
+        run: |
+          # Maven Central liefert gelegentlich HTTP 429 (Too Many Requests) beim
+          # Auflösen der Android-Abhängigkeiten. Das ist vorübergehend – bis zu
+          # dreimal mit Pause erneut versuchen, bevor der Build als Fehler gilt.
+          versuch=1
+          bis=3
+          while true; do
+            if ./gradlew :app:assembleRelease --no-daemon; then
+              break
+            fi
+            if [ "$versuch" -ge "$bis" ]; then
+              echo "Gradle-Build nach $bis Versuchen fehlgeschlagen."
+              exit 1
+            fi
+            echo "Versuch $versuch fehlgeschlagen (evtl. Maven 429) – neuer Versuch in 45 s …"
+            versuch=$((versuch + 1))
+            sleep 45
+          done
 
       - name: APK bereitlegen
         run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/dulidan-tv.apk"
