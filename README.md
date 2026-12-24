@@ -165,7 +165,13 @@ Französisch u. a.). Zwei Modi:
 - **Live mithören (Beta):** die App hört die Tonspur selbst ab und erkennt sie
   **on-device** mit Whisper; der erkannte Text wird dann ebenfalls kostenlos
   online übersetzt. Beim ersten Einschalten lädt einmalig ein kleines
-  Spracherkennungs-Modell (quantisiert, q8), danach zwischengespeichert.
+  Spracherkennungs-Modell (Whisper tiny, quantisiert, läuft mit einem Thread
+  stabil auch auf schwachen Geräten), danach zwischengespeichert.
+- **Versatz:** im Live-Modus kann der Ton bewusst ein paar Sekunden **später**
+  ausgegeben werden (aus / 3 / 5 / 8 s). Die Erkennung bekommt den Echtzeit-Ton,
+  die Ausgabe ist verzögert – so ist die Übersetzung fertig, wenn der Ton
+  erklingt, und die Untertitel **sitzen synchron**. Der beste Wert hängt vom
+  Gerät ab und wird pro Gerät gespeichert.
 
 Hinweise: Beim Übersetzen wird nur der jeweilige Text bzw. die erkannte Sprache
 an den freien Übersetzungsdienst gesendet. Der Live-Modus braucht bei manchen

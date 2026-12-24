@@ -28,7 +28,7 @@ function cueText(spur: TextTrack): string {
  * - Untertitel-Modus: übersetzt die vorhandene Untertitelspur kostenlos online (kein Modell).
  * - Live-Modus: hört den Ton mit, erkennt ihn on-device (Whisper) und übersetzt den Text online.
  */
-export function useUebersetzer(video: HTMLVideoElement | null, modus: UebersetzerModus, sprache: string): UebersetzerStand {
+export function useUebersetzer(video: HTMLVideoElement | null, modus: UebersetzerModus, sprache: string, versatz = 0): UebersetzerStand {
   const [status, setStatus] = useState<UebersetzerStand['status']>('aus');
   const [meldung, setMeldung] = useState<string | null>(null);
   const [untertitel, setUntertitel] = useState<string | null>(null);
@@ -129,7 +129,7 @@ export function useUebersetzer(video: HTMLVideoElement | null, modus: Uebersetze
             .finally(() => {
               beschaeftigt = false;
             });
-        });
+        }, versatz);
       })
       .catch(() => {
         if (!lebt) return;
@@ -145,7 +145,7 @@ export function useUebersetzer(video: HTMLVideoElement | null, modus: Uebersetze
       erkenner.schliesse();
       setUntertitel(null);
     };
-  }, [video, modus]);
+  }, [video, modus, versatz]);
 
   return { status, meldung, untertitel };
 }
@@ -166,14 +166,23 @@ export function UebersetzerOverlay({ stand, modus }: { stand: UebersetzerStand; 
 }
 
 /** Auswahl von Modus und Zielsprache – für beide Player gleich. */
+const VERSATZ_OPTIONEN: [number, string][] = [
+  [0, 'Aus'],
+  [3, '3 s'],
+  [5, '5 s'],
+  [8, '8 s'],
+];
+
 export function UebersetzerPanel({
   modus,
   sprache,
   status,
   meldung,
   proxyDa,
+  versatz,
   setzeModus,
   setzeSprache,
+  setzeVersatz,
   schliesse,
 }: {
   modus: UebersetzerModus;
@@ -181,8 +190,10 @@ export function UebersetzerPanel({
   status: UebersetzerStand['status'];
   meldung: string | null;
   proxyDa: boolean;
+  versatz: number;
   setzeModus: (m: UebersetzerModus) => void;
   setzeSprache: (c: string) => void;
+  setzeVersatz: (v: number) => void;
   schliesse: () => void;
 }) {
   const optionen: [UebersetzerModus, string][] = [
@@ -215,6 +226,19 @@ export function UebersetzerPanel({
           ))}
         </select>
       </label>
+      {modus === 'live' && (
+        <div className="mt-3">
+          <span className="block text-sm font-semibold">Versatz (Ton läuft nach)</span>
+          <div role="group" aria-label="Versatz" className="mt-1 grid grid-cols-4 gap-1">
+            {VERSATZ_OPTIONEN.map(([v, text]) => (
+              <button key={v} type="button" aria-pressed={versatz === v} className={`knopf px-0 ${versatz === v ? 'bg-akzent text-grund' : ''}`} onClick={() => setzeVersatz(v)}>
+                {text}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-leise">Gibt den Ton ein paar Sekunden später aus, damit die Übersetzung dazu passt. Pro Gerät einstellen.</p>
+        </div>
+      )}
       {modus === 'live' && !proxyDa && <p className="mt-2 text-xs text-leise">Live braucht bei manchen Sendern den Stream-Proxy (Einstellungen), sonst ist die Tonspur nicht lesbar.</p>}
       {modus === 'untertitel' && <p className="mt-2 text-xs text-leise">Übersetzt die Untertitelspur kostenlos online – kein Download.</p>}
       {modus === 'live' && (

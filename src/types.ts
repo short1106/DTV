@@ -76,6 +76,8 @@ export interface Settings {
   uebersetzerSprache: string;
   /** Zuletzt gewählter Übersetzer-Modus. */
   uebersetzerModus: UebersetzerModus;
+  /** Versatz in Sekunden: Ton wird so viel später ausgegeben, damit die Live-Übersetzung dazu passt (0 = aus). */
+  uebersetzerVersatz: number;
 }
 
 export type UebersetzerModus = 'aus' | 'untertitel' | 'live';

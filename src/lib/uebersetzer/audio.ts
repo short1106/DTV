@@ -50,7 +50,12 @@ export function istStille(pcm: Float32Array): boolean {
   return max < 0.0005;
 }
 
-export function erfasseFilmTon(video: HTMLVideoElement, fensterSek: number, beiFenster: (pcm: Float32Array) => void): Erfassung {
+export function erfasseFilmTon(
+  video: HTMLVideoElement,
+  fensterSek: number,
+  beiFenster: (pcm: Float32Array) => void,
+  verzoegerungSek = 0,
+): Erfassung {
   const { ctx, quelle } = knoten(video);
   void ctx.resume();
   const rate = ctx.sampleRate;
@@ -58,6 +63,22 @@ export function erfasseFilmTon(video: HTMLVideoElement, fensterSek: number, beiF
   const puffer: Float32Array[] = [];
   let gesammelt = 0;
   const grenze = rate * fensterSek;
+
+  // Versatz: der hörbare Ton läuft ein paar Sekunden hinterher, während die Erkennung
+  // schon den Echtzeit-Ton (vor der Verzögerung) bekommt. So ist die Übersetzung fertig,
+  // wenn der verzögerte Ton erklingt, und die Untertitel passen dazu.
+  let verzoegerung: DelayNode | null = null;
+  if (verzoegerungSek > 0) {
+    try {
+      quelle.disconnect(ctx.destination);
+      verzoegerung = ctx.createDelay(Math.ceil(verzoegerungSek) + 1);
+      verzoegerung.delayTime.value = verzoegerungSek;
+      quelle.connect(verzoegerung);
+      verzoegerung.connect(ctx.destination);
+    } catch {
+      verzoegerung = null;
+    }
+  }
 
   prozessor.onaudioprocess = (e): void => {
     const ein = e.inputBuffer.getChannelData(0);
@@ -85,6 +106,11 @@ export function erfasseFilmTon(video: HTMLVideoElement, fensterSek: number, beiF
       try {
         quelle.disconnect(prozessor);
         prozessor.disconnect();
+        if (verzoegerung) {
+          quelle.disconnect(verzoegerung);
+          verzoegerung.disconnect();
+          quelle.connect(ctx.destination); // Passthrough wiederherstellen
+        }
       } catch {
         /* schon getrennt */
       }

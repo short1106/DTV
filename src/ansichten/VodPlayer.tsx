@@ -37,7 +37,8 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
   const [panelOffen, setPanelOffen] = useState(false);
   const uModus = useApp((z) => z.einstellungen.uebersetzerModus);
   const uSprache = useApp((z) => z.einstellungen.uebersetzerSprache);
-  const ueb = useUebersetzer(videoEl, uModus, uSprache);
+  const uVersatz = useApp((z) => z.einstellungen.uebersetzerVersatz);
+  const ueb = useUebersetzer(videoEl, uModus, uSprache, uVersatz);
   const liveAn = uModus === 'live';
 
   // Serienfolgen sicherstellen.
@@ -198,8 +199,10 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
               status={ueb.status}
               meldung={ueb.meldung}
               proxyDa={proxyBasis() !== ''}
+              versatz={uVersatz}
               setzeModus={(m) => setzeEinstellungen({ uebersetzerModus: m })}
               setzeSprache={(c) => setzeEinstellungen({ uebersetzerSprache: c })}
+              setzeVersatz={(v) => setzeEinstellungen({ uebersetzerVersatz: v })}
               schliesse={() => setPanelOffen(false)}
             />
           )}

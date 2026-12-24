@@ -432,7 +432,8 @@ function VideoPlayer({ sender, dreh, liste, video, vollbild }: VideoProps) {
   useEffect(() => setVideoEl(video.current), [video]);
   const uModus = useApp((z) => z.einstellungen.uebersetzerModus);
   const uSprache = useApp((z) => z.einstellungen.uebersetzerSprache);
-  const ueb = useUebersetzer(videoEl, uModus, uSprache);
+  const uVersatz = useApp((z) => z.einstellungen.uebersetzerVersatz);
+  const ueb = useUebersetzer(videoEl, uModus, uSprache, uVersatz);
   const [panelOffen, setPanelOffen] = useState(false);
   const spielt = phase.art === 'spielt';
   const overlay = hochkant || !spielt || !ruhig;
@@ -579,8 +580,10 @@ function VideoPlayer({ sender, dreh, liste, video, vollbild }: VideoProps) {
           status={ueb.status}
           meldung={ueb.meldung}
           proxyDa={proxyBasis() !== ''}
+          versatz={uVersatz}
           setzeModus={(m) => setzeEinstellungen({ uebersetzerModus: m })}
           setzeSprache={(c) => setzeEinstellungen({ uebersetzerSprache: c })}
+          setzeVersatz={(v) => setzeEinstellungen({ uebersetzerVersatz: v })}
           schliesse={() => setPanelOffen(false)}
         />
       )}

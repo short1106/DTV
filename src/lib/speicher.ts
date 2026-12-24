@@ -61,6 +61,7 @@ export const STANDARD: Settings = {
   vodMediathek: false,
   uebersetzerSprache: 'de',
   uebersetzerModus: 'aus',
+  uebersetzerVersatz: 0,
 };
 
 export function ladeEinstellungen(): Settings {
