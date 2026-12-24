@@ -96,3 +96,6 @@ export function markiereTreffer(originalText: string, anfrage: string): Textstue
   }
   return stuecke;
 }
+
+const UHR = new Intl.DateTimeFormat('de', { hour: '2-digit', minute: '2-digit' });
+export const uhrzeit = (zeit: number): string => UHR.format(zeit);

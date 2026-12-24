@@ -3,13 +3,15 @@ import { jetztUndDanach } from '../lib/epg';
 import { markiereTreffer } from '../lib/text';
 import { schalteFavorit, useApp } from '../store';
 import type { Badge, Channel } from '../types';
+import { senderbild } from '../lib/senderbild';
+import { Bild } from './Bild';
 import { Symbol } from './Symbol';
 
 export function SenderLogo({ sender, className }: { sender: Channel; className: string }) {
   const [kaputt, setKaputt] = useState<string | null>(null);
   const zeigen = sender.logo && kaputt !== sender.logo;
   return (
-    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-platte ${className}`} aria-hidden="true">
+    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-platte ${className}`} aria-hidden="true">
       {zeigen ? (
         <img
           src={sender.logo ?? undefined}
@@ -21,7 +23,7 @@ export function SenderLogo({ sender, className }: { sender: Channel; className: 
           onError={() => setKaputt(sender.logo)}
         />
       ) : (
-        <span className="line-clamp-2 px-1 text-center text-[0.7rem] font-bold leading-tight text-grund">{sender.name}</span>
+        <Bild bild={senderbild(sender)} />
       )}
     </span>
   );

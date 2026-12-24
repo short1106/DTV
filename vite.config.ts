@@ -33,8 +33,8 @@ export default defineConfig({
         scope: '.',
         display: 'standalone',
         orientation: 'any',
-        theme_color: '#1a1f24',
-        background_color: '#1a1f24',
+        theme_color: '#0e0b14',
+        background_color: '#0e0b14',
         categories: ['entertainment', 'video'],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -43,7 +43,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png}', '**/*-latin-*.woff2'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },
