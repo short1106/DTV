@@ -3,6 +3,7 @@ import { Kennung, Raumlicht, Rauschen } from '../komponenten/Bild';
 import { SenderLogo } from '../komponenten/SenderLogo';
 import { FavoritKnopf, SenderBadges, useJetzt, useProgramm } from '../komponenten/SenderTeile';
 import { Symbol, type SymbolName } from '../komponenten/Symbol';
+import { UebersetzerOverlay, UebersetzerPanel, useUebersetzer } from '../komponenten/Uebersetzer';
 import { istNativ } from '../lib/nativ';
 import { zappe, zurueck } from '../lib/navigation';
 import { FEHLERTEXT, type FehlerArt, lohntRetry } from '../lib/netz';
@@ -12,7 +13,7 @@ import { fortschritt, nachbar, zappListe } from '../lib/programmplan';
 import { uhrzeit } from '../lib/text';
 import { embedInfo, hostVon, streamTyp } from '../lib/url';
 import { starteWiedergabe } from '../lib/wiedergabe';
-import { ladeQuelle, lies, meldeSenderStatus, merkeGesehen, proxyBasis, setzeSpielt, useApp } from '../store';
+import { ladeQuelle, lies, meldeSenderStatus, merkeGesehen, proxyBasis, setzeEinstellungen, setzeSpielt, useApp } from '../store';
 import type { Channel } from '../types';
 
 const HAENGER_MS = 12_000;
@@ -427,6 +428,12 @@ function VideoPlayer({ sender, dreh, liste, video, vollbild }: VideoProps) {
   const [stumm, setStumm] = useState(false);
   const [aktivitaet, setAktivitaet] = useState(0);
   const [ruhig, setRuhig] = useState(false);
+  const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
+  useEffect(() => setVideoEl(video.current), [video]);
+  const uModus = useApp((z) => z.einstellungen.uebersetzerModus);
+  const uSprache = useApp((z) => z.einstellungen.uebersetzerSprache);
+  const ueb = useUebersetzer(videoEl, uModus, uSprache);
+  const [panelOffen, setPanelOffen] = useState(false);
   const spielt = phase.art === 'spielt';
   const overlay = hochkant || !spielt || !ruhig;
 
@@ -480,6 +487,7 @@ function VideoPlayer({ sender, dreh, liste, video, vollbild }: VideoProps) {
     <>
       <PlayerKnopf haupt symbol={an ? 'pause' : 'play'} text={an ? 'Pause' : 'Abspielen'} onClick={wechsle} />
       <PlayerKnopf symbol={stumm ? 'stumm' : 'ton'} text={stumm ? 'Ton an' : 'Stumm'} onClick={schalteTon} />
+      <PlayerKnopf symbol="uebersetzer" text={uModus === 'aus' ? 'Übersetzen' : 'Übersetzung an'} onClick={() => setPanelOffen((o) => !o)} />
       <FavoritKnopf sender={sender} className="balken h-[3.25rem] w-[3.25rem] shrink-0 rounded-full bg-erhoben hover:bg-linie" />
       {!istNativ && (
         <PlayerKnopf
@@ -562,6 +570,19 @@ function VideoPlayer({ sender, dreh, liste, video, vollbild }: VideoProps) {
           </div>
           <Senderrad sender={sender} liste={liste} dreh={dreh} />
         </div>
+      )}
+      <UebersetzerOverlay stand={ueb} modus={uModus} />
+      {panelOffen && (
+        <UebersetzerPanel
+          modus={uModus}
+          sprache={uSprache}
+          status={ueb.status}
+          meldung={ueb.meldung}
+          proxyDa={proxyBasis() !== ''}
+          setzeModus={(m) => setzeEinstellungen({ uebersetzerModus: m })}
+          setzeSprache={(c) => setzeEinstellungen({ uebersetzerSprache: c })}
+          schliesse={() => setPanelOffen(false)}
+        />
       )}
     </div>
   );

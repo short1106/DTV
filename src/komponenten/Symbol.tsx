@@ -15,6 +15,7 @@ const PFADE = {
   vollbild: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   fenster: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   stern: 'M12 3.500l2.600 5.500 6 .800-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.800z',
+  uebersetzer: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c2.500 2.700 2.500 15.300 0 18M12 3c-2.500 2.700-2.500 15.300 0 18',
 } as const;
 
 export type SymbolName = keyof typeof PFADE;

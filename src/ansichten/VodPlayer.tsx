@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Symbol } from '../komponenten/Symbol';
-import { useUebersetzer } from '../komponenten/Uebersetzer';
+import { UebersetzerOverlay, UebersetzerPanel, useUebersetzer } from '../komponenten/Uebersetzer';
 import { ARCHIVE_QUELLE } from '../lib/vod/archive';
-import { SPRACHEN } from '../lib/uebersetzer/sprachen';
 import { FEHLERTEXT, type FehlerArt } from '../lib/netz';
 import { spieleVod, zurueck } from '../lib/navigation';
 import { starteWiedergabe } from '../lib/wiedergabe';
 import { ladeStaffeln, lies, loeseVodStream, merkeVodFortschritt, proxyBasis, reichereVodAn, setzeEinstellungen, useApp, vodFortschritt, vodSchluessel } from '../store';
-import type { UebersetzerModus, VodFolge, VodItem } from '../types';
+import type { VodFolge, VodItem } from '../types';
 
 function zeit(sek: number): string {
   if (!Number.isFinite(sek)) return '0:00';
@@ -217,16 +216,7 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
           className="h-full w-full rounded-2xl bg-black"
         />
 
-        {uModus !== 'aus' && ueb.untertitel && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
-            <p className="rein max-w-3xl rounded-lg bg-black/75 px-4 py-2 text-center text-lg font-semibold leading-snug md:text-2xl">
-              {ueb.untertitel}
-            </p>
-          </div>
-        )}
-        {uModus !== 'aus' && ueb.meldung && (
-          <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-full bg-black/70 px-3 py-1 text-xs">{ueb.meldung}</div>
-        )}
+        <UebersetzerOverlay stand={ueb} modus={uModus} />
 
         {phase.art === 'laedt' && !resume && (
           <div className="absolute inset-0 flex items-center justify-center" aria-busy="true">
@@ -281,67 +271,6 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
             +10s
           </button>
         </div>
-      )}
-    </div>
-  );
-}
-
-function UebersetzerPanel({
-  modus,
-  sprache,
-  status,
-  meldung,
-  proxyDa,
-  setzeModus,
-  setzeSprache,
-  schliesse,
-}: {
-  modus: UebersetzerModus;
-  sprache: string;
-  status: string;
-  meldung: string | null;
-  proxyDa: boolean;
-  setzeModus: (m: UebersetzerModus) => void;
-  setzeSprache: (c: string) => void;
-  schliesse: () => void;
-}) {
-  const optionen: [UebersetzerModus, string][] = [
-    ['aus', 'Aus'],
-    ['untertitel', 'Untertitel übersetzen'],
-    ['live', 'Live mithören (Beta)'],
-  ];
-  return (
-    <div role="dialog" aria-label="Übersetzer" className="absolute right-0 top-[3.5rem] z-10 w-72 rounded-2xl bg-flaeche p-4 shadow-xl ring-1 ring-white/10">
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold">Auto-Übersetzer</h3>
-        <button type="button" aria-label="Schließen" className="text-leise hover:text-text" onClick={schliesse}>
-          ✕
-        </button>
-      </div>
-      <div role="group" aria-label="Modus" className="mt-3 flex flex-col gap-1.5">
-        {optionen.map(([m, text]) => (
-          <button key={m} type="button" aria-pressed={modus === m} className={`knopf justify-start ${modus === m ? 'bg-akzent text-grund' : ''}`} onClick={() => setzeModus(m)}>
-            {text}
-          </button>
-        ))}
-      </div>
-      <label className="mt-3 block text-sm font-semibold">
-        Zielsprache
-        <select value={sprache} onChange={(e) => setzeSprache(e.target.value)} className="eingabe mt-1 w-full">
-          {SPRACHEN.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {modus === 'live' && !proxyDa && (
-        <p className="mt-2 text-xs text-leise">Live braucht den Stream-Proxy (Einstellungen), sonst ist die Tonspur nicht lesbar.</p>
-      )}
-      {modus !== 'aus' && (
-        <p className="mt-2 text-xs text-leise">
-          {status === 'laedt' ? (meldung ?? 'Modell wird geladen …') : status === 'fehler' ? (meldung ?? 'Fehler') : 'Läuft auf dem Gerät. Erster Start lädt ein Modell (~100–300 MB).'}
-        </p>
       )}
     </div>
   );
