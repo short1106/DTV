@@ -104,6 +104,10 @@ keytool -genkey -v -keystore dulidan-tv.jks -alias dulidan-tv \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
+Beim Erzeugen für Schlüssel- und Keystore-Passwort **dasselbe** Passwort
+verwenden (der Build nutzt für beide `DULIDAN_KEYSTORE_PASSWORT`). Den Schlüssel
+gut sichern: Geht er verloren, lassen sich keine kompatiblen Updates mehr bauen.
+
 Dann bauen:
 
 ```bash
@@ -125,13 +129,51 @@ Ergebnis: `android/app/build/outputs/apk/release/app-release.apk`.
 3. Dulidan TV starten. Beim ersten Mal fragt Android einmalig nach der Erlaubnis
    „unbekannte Apps installieren“ – das ist für die späteren In-App-Updates.
 
-### Auto-Update einrichten
+### Auto-Update
 
-Die App prüft die **GitHub-Releases** dieses Repos auf eine neuere Version. Zum
-Veröffentlichen eines Updates: `versionName`/Version in `package.json` erhöhen,
-Release-APK bauen (gleicher Schlüssel!) und als Anhang an ein GitHub-Release mit
-passendem Tag (z. B. `v1.1.0`) hängen. Die installierte App bietet das Update
-dann auf der Startseite und unter Einstellungen → Updates an.
+Die App prüft die **GitHub-Releases** dieses Repos auf eine neuere Version.
+Findet sie ein Release, dessen Tag (z. B. `v1.1.0`) neuer ist als die installierte
+Version, bietet sie das Update auf der Startseite und unter Einstellungen → Updates
+an. Auf dem Fire TV lädt sie dazu die neue APK aus dem Release und installiert sie
+auf Knopfdruck; Favoriten und Einstellungen bleiben erhalten. Im Browser/als PWA
+genügt ein Klick auf „Neu laden“, sobald der Service-Worker die neue Version geholt
+hat. Wichtig: Alle APKs müssen mit **demselben** Schlüssel signiert sein (siehe
+oben) — sonst verweigert Android das Update.
+
+## Veröffentlichen (automatisch über GitHub Actions)
+
+Der Workflow `.github/workflows/release.yml` baut und veröffentlicht bei jedem
+Versions-Tag automatisch **beide** Download-Wege:
+
+- **APK** als Anhang eines GitHub-Releases (Fire TV / Android)
+- **Web-App** auf **GitHub Pages** (Browser + PWA)
+
+**Einmalige Einrichtung** (unter *Repo → Settings → Secrets and variables →
+Actions → New repository secret*):
+
+| Secret | Inhalt |
+| --- | --- |
+| `DULIDAN_KEYSTORE_BASE64` | der Signaturschlüssel (`dulidan-tv.jks`) als Base64: `base64 -w0 dulidan-tv.jks` |
+| `DULIDAN_KEYSTORE_PASSWORT` | das beim Erzeugen vergebene Schlüssel-Passwort |
+
+GitHub Pages aktiviert der Workflow selbst (Quelle: *GitHub Actions*). Die Web-App
+liegt danach unter `https://<nutzer>.github.io/<repo>/`.
+
+**Eine neue Version veröffentlichen:**
+
+```bash
+# 1. Versionsnummer anheben (steuert auch Android versionCode)
+npm version patch        # oder minor / major
+# 2. Tag pushen – das löst den Workflow aus
+git push --follow-tags
+```
+
+Der Workflow prüft, dass der Tag zur Version in `package.json` passt, läuft die
+Tests, baut Web-App und signierte APK, legt das Release an und aktualisiert Pages.
+Die bereits installierten Apps melden das Update dann von selbst.
+
+> Hinweis: `npm version` legt den Tag `vX.Y.Z` an. Alternativ im Repo unter
+> *Actions → Release und Web-App → Run workflow* den Tag manuell angeben.
 
 ## Dulidan-Konto
 
