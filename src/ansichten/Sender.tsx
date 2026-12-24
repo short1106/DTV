@@ -3,6 +3,7 @@ import { SenderLogo } from '../komponenten/SenderLogo';
 import { SenderListe } from '../komponenten/SenderListe';
 import { VirtuelleListe } from '../komponenten/VirtuelleListe';
 import { gruppenVon } from '../lib/m3u';
+import { ohneRadio, radioQuellenIds } from '../lib/radio';
 import { geheZu, spieleAb } from '../lib/navigation';
 import { useProgramm } from '../komponenten/SenderTeile';
 import { sucheSender } from '../lib/text';
@@ -56,7 +57,9 @@ function Fernsehwand({ sender }: { sender: readonly Channel[] }) {
 }
 
 export function Sender() {
-  const alle = useApp((z) => z.sender);
+  const alleMitRadio = useApp((z) => z.sender);
+  const quellen = useApp((z) => z.quellen);
+  const alle = useMemo(() => ohneRadio(alleMitRadio, radioQuellenIds(quellen)), [alleMitRadio, quellen]);
   const tv = useApp((z) => z.tv);
   const favoriten = useApp((z) => z.favoriten);
   const ausblenden = useApp((z) => z.einstellungen.toteAusblenden);

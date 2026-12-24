@@ -1,13 +1,13 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-export type Ansicht = 'start' | 'sender' | 'programm' | 'bibliothek' | 'suche' | 'quellen' | 'konto' | 'einstellungen';
+export type Ansicht = 'start' | 'sender' | 'radio' | 'programm' | 'bibliothek' | 'suche' | 'quellen' | 'konto' | 'einstellungen';
 export type Route =
   | { ansicht: Ansicht }
   | { ansicht: 'player'; senderId: string }
   | { ansicht: 'vod'; vodId: string }
   | { ansicht: 'vodplayer'; vodId: string; folge: string | null };
 
-const ANSICHTEN: readonly Ansicht[] = ['start', 'sender', 'programm', 'bibliothek', 'suche', 'quellen', 'konto', 'einstellungen'];
+const ANSICHTEN: readonly Ansicht[] = ['start', 'sender', 'radio', 'programm', 'bibliothek', 'suche', 'quellen', 'konto', 'einstellungen'];
 
 function lies(): string {
   return location.hash;

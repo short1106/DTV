@@ -7,6 +7,7 @@ import { Anmeldung, Konto } from './ansichten/Konto';
 import { Player } from './ansichten/Player';
 import { Programm } from './ansichten/Programm';
 import { Quellen } from './ansichten/Quellen';
+import { Radio } from './ansichten/Radio';
 import { Sender } from './ansichten/Sender';
 import { Start } from './ansichten/Start';
 import { Suche } from './ansichten/Suche';
@@ -38,6 +39,7 @@ function Anmeldesperre() {
 const HAUPT: [Ansicht, string][] = [
   ['start', 'Start'],
   ['sender', 'Sender'],
+  ['radio', 'Radio'],
   ['programm', 'Programm'],
   ['bibliothek', 'Bibliothek'],
 ];
@@ -247,7 +249,7 @@ export function App() {
   if (stufe === 'hinweis') return <Hinweis />;
   if (stufe === 'onboarding') return <Onboarding />;
 
-  const Inhalt = { start: Start, sender: Sender, programm: Programm, bibliothek: Bibliothek, suche: Suche, quellen: Quellen, konto: Konto, einstellungen: Einstellungen }[basis];
+  const Inhalt = { start: Start, sender: Sender, radio: Radio, programm: Programm, bibliothek: Bibliothek, suche: Suche, quellen: Quellen, konto: Konto, einstellungen: Einstellungen }[basis];
   return (
     <>
       <Vorspann />
