@@ -45,6 +45,8 @@ export interface PruefOptionen {
   parallel: number;
   signal: AbortSignal;
   ergebnis: (sender: Channel, status: SenderStatus) => void;
+  /** Bereitet die Prüf-Adresse auf (z. B. über den Proxy), damit die Quote realistisch ist. */
+  bereite?: (url: string) => string;
 }
 
 /**
@@ -65,7 +67,7 @@ export async function pruefeSender(liste: readonly Channel[], o: PruefOptionen):
         o.ergebnis(sender, 'unbekannt');
         continue;
       }
-      const art = await diagnose(sender.url);
+      const art = await diagnose(o.bereite ? o.bereite(sender.url) : sender.url);
       if (o.signal.aborted) return;
       if (art === 'offline') offline = true;
       else if (art === 'netzwerk') {

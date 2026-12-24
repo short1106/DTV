@@ -7,7 +7,7 @@ import { Seite } from '../komponenten/Seite';
 import { resttage } from '../lib/xtream';
 import { RIESEN_LISTE } from '../lib/vorschlaege';
 import { hostVon } from '../lib/url';
-import { fuegeUrlHinzu, importiereDatei, ladeQuelle, loescheQuelle, proxyVorlage, setzeQuelleAktiv, useApp } from '../store';
+import { fuegeUrlHinzu, importiereDatei, ladeQuelle, loescheQuelle, proxyBasis, setzeQuelleAktiv, useApp } from '../store';
 import type { PlaylistSource } from '../types';
 
 const datum = new Intl.DateTimeFormat('de', { dateStyle: 'medium', timeStyle: 'short' });
@@ -52,9 +52,9 @@ function QuellenZeile({ quelle }: { quelle: PlaylistSource }) {
               Neu laden
             </button>
           )}
-          {laden?.art === 'fehler' && laden.grund && laden.grund !== 'offline' && (
+          {laden?.art === 'fehler' && laden.grund && laden.grund !== 'offline' && proxyBasis() !== '' && (
             <button type="button" className="knopf" onClick={() => void ladeQuelle(quelle.id, { proxy: true })}>
-              Über Proxy laden ({hostVon(proxyVorlage())})
+              Über Proxy laden ({hostVon(proxyBasis())})
             </button>
           )}
           <button type="button" className="knopf" onClick={() => setFrage('loeschen')}>

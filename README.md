@@ -66,16 +66,57 @@ Im Browser `?tv=1` an die Adresse hängen (z. B. `http://localhost:5173/?tv=1`)
 oder in den Einstellungen „TV-Modus → An“ wählen. Ohne Maus/Touch erkennt die App
 den TV-Modus automatisch.
 
-## CORS und Proxy
+## Stream-Proxy (Cloudflare Worker)
 
 Die meisten freien Listen (GitHub Pages, `raw.githubusercontent.com`) liefern
-passende CORS-Header und laufen direkt. Erlaubt ein Sender keine Wiedergabe von
-fremden Seiten, hilft der **Proxy-Modus** (Einstellungen → Proxy). Es sind einige
-öffentliche CORS-Proxies vorausgewählt; du kannst auch eine eigene Adresse
-eintragen (`{url}` steht für die Zieladresse). Hinweis: Der Betreiber eines
-Proxys sieht, welche Listen und Sender du öffnest.
+passende CORS-Header und laufen direkt. Blockt ein Sender aber fremde Seiten
+(CORS), prüft er `Referer`/`User-Agent`, sperrt per Geoblocking oder liefert nur
+HTTP auf einer HTTPS-Seite, hilft ein eigener **Stream-Proxy**. Dulidan TV bringt
+dafür einen schlanken Cloudflare Worker im Ordner [`worker/`](worker/) mit.
 
-In der Fire-TV-APK gibt es keine CORS-Sperre – dort wird direkt geladen.
+Was der Worker macht:
+
+- Ein Endpunkt `GET /p?u=<base64url der Zieladresse>`. Er setzt `Referer` und
+  `Origin` auf den Ursprung des Ziels, sendet einen gängigen Player-`User-Agent`,
+  reicht `Range` durch und antwortet mit `Accept-Ranges` – so bleiben Spulen und
+  Qualitätswechsel erhalten.
+- **Playlist-Rewrite:** Bei HLS-Manifesten (`.m3u8`) werden alle Segmente,
+  `EXT-X-KEY`-Schlüssel, `EXT-X-MAP` und die Varianten einer Master-Playlist
+  absolut aufgelöst und wieder über `/p?u=` geleitet. Reine Senderlisten bleiben
+  unangetastet. 302-Weiterleitungen folgt der Worker selbst.
+- CORS `*` auf allen Antworten, `OPTIONS`-Preflight, `HEAD` für Health-Checks.
+- Caching: Segmente 30 Tage, Playlists 10 Sekunden.
+- **Keine Secrets, keine Logs personenbezogener Daten – der Proxy speichert nichts.**
+
+### Deployen
+
+```bash
+cd worker
+npm install
+npx wrangler login      # einmalig, öffnet den Browser
+npm run deploy          # = wrangler deploy
+```
+
+Danach nennt Wrangler die Adresse, z. B.
+`https://dulidan-tv-proxy.deinname.workers.dev`. Diese Adresse in der App unter
+**Einstellungen → Stream-Proxy** eintragen; beim Speichern wird die Verbindung
+automatisch getestet.
+
+Der **kostenlose Cloudflare-Tarif** reicht für den Privatgebrauch locker:
+**100.000 Anfragen pro Tag** sind inklusive. Jedes Segment eines laufenden
+Streams ist eine Anfrage – für einen Haushalt genügt das, für viele parallele
+Nutzer oder Dauerstreaming lohnt sich irgendwann ein eigener kleiner **VPS**
+(z. B. mit einem schlanken Node-/Caddy-Proxy), der keine Anfragegrenze hat.
+
+### Automatischer Rückfall
+
+Auch ohne eingeschalteten Schalter springt der Proxy automatisch ein: Scheitert
+ein Sender direkt an CORS, `403`, blockiertem `Referer`/`User-Agent`, Geoblocking
+oder Mixed-Content, versucht die App denselben Stream **einmalig ohne Dialog**
+über den Proxy. Ist gar kein Proxy eingetragen, bleibt es beim direkten Versuch.
+
+In der Fire-TV-APK gibt es keine CORS-Sperre – dort wird, wenn möglich, direkt
+geladen.
 
 ## Amazon Fire TV Stick (APK)
 

@@ -12,7 +12,7 @@ import { fortschritt, nachbar, zappListe } from '../lib/programmplan';
 import { uhrzeit } from '../lib/text';
 import { embedInfo, hostVon, streamTyp } from '../lib/url';
 import { starteWiedergabe } from '../lib/wiedergabe';
-import { lies, meldeSenderStatus, merkeGesehen, proxyVorlage, setzeSpielt, useApp } from '../store';
+import { ladeQuelle, lies, meldeSenderStatus, merkeGesehen, proxyBasis, setzeSpielt, useApp } from '../store';
 import type { Channel } from '../types';
 
 const HAENGER_MS = 12_000;
@@ -48,6 +48,8 @@ function useStream(sender: Channel, video: React.RefObject<HTMLVideoElement>) {
       setPhase({ art: 'fehler', grund });
       // Fehler auf dem Umweg sagen nichts über den Sender selbst.
       if (!lauf.proxy && grund !== 'offline') meldeSenderStatus(sender.id, statusAusFehler(grund));
+      // Abgelaufener Zugang: die Quelle neu laden, damit „Erneut versuchen“ frische Adressen hat.
+      if (grund === 'token_expired') void ladeQuelle(sender.quelleId, { still: true });
     };
     const schaerfe = (): void => {
       haenger ??= setTimeout(() => scheitere('timeout'), HAENGER_MS);
@@ -57,7 +59,8 @@ function useStream(sender: Channel, video: React.RefObject<HTMLVideoElement>) {
       setPhase({ art: 'laedt' });
       schaerfe();
       stoppe = starteWiedergabe(v, sender.url, {
-        proxy: lauf.proxy ? proxyVorlage() : null,
+        proxyBasis: proxyBasis() || null,
+        proxyErzwingen: lauf.proxy,
         qualitaet: lies().einstellungen.bevorzugteQualitaet,
         beiFehler: (art) => {
           entschaerfe();
@@ -261,6 +264,7 @@ function FehlerAnzeige({ grund, ueberProxy, starte }: { grund: FehlerArt; ueberP
         )}
         {grund !== 'protokoll' &&
           grund !== 'offline' &&
+          proxyBasis() !== '' &&
           (ueberProxy ? (
             <button type="button" className="knopf" onClick={() => starte(false)}>
               Ohne Proxy versuchen
@@ -274,8 +278,11 @@ function FehlerAnzeige({ grund, ueberProxy, starte }: { grund: FehlerArt; ueberP
           Anderen Sender wählen
         </button>
       </div>
-      {grund !== 'protokoll' && !ueberProxy && (
-        <p className="mt-4 text-sm text-leise">Der Proxy {hostVon(proxyVorlage())} ist ein fremder Dienst und sieht die Adresse des Senders.</p>
+      {grund !== 'protokoll' && proxyBasis() !== '' && !ueberProxy && (
+        <p className="mt-4 text-sm text-leise">Der Proxy {hostVon(proxyBasis())} leitet den Stream um und sieht dessen Adresse.</p>
+      )}
+      {grund !== 'protokoll' && grund !== 'offline' && proxyBasis() === '' && (
+        <p className="mt-4 text-sm text-leise">Tipp: Richte unter Einstellungen einen Stream-Proxy ein, dann klappen gesperrte Sender meist automatisch.</p>
       )}
     </div>
   );

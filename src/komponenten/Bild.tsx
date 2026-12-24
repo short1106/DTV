@@ -6,7 +6,7 @@ import { useRoute } from '../lib/navigation';
 import { lichtfarben, type Senderbild, senderbild, TESTBILD } from '../lib/senderbild';
 import { streamTyp } from '../lib/url';
 import { starteWiedergabe } from '../lib/wiedergabe';
-import { lies, proxyVorlage, useApp } from '../store';
+import { lies, proxyBasis, useApp } from '../store';
 import type { Channel } from '../types';
 import { Monitor } from './Marke';
 import { SenderLogo } from './SenderLogo';
@@ -101,7 +101,7 @@ function Vorschau({ sender }: { sender: Channel }) {
     };
     const { proxyAktiv } = lies().einstellungen;
     const beginn = setTimeout(() => {
-      stoppe = starteWiedergabe(v, sender.url, { proxy: proxyAktiv ? proxyVorlage() : null, qualitaet: '480', beiFehler: ende });
+      stoppe = starteWiedergabe(v, sender.url, { proxyBasis: proxyBasis() || null, proxyErzwingen: proxyAktiv, qualitaet: '480', beiFehler: ende });
     }, VORSCHAU_NACH);
     const schluss = setTimeout(ende, VORSCHAU_BIS);
     const verdeckt = (): void => {

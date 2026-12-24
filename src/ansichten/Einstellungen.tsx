@@ -2,7 +2,8 @@ import { type FormEvent, useState } from 'react';
 import { Auswahl, Schalter } from '../komponenten/Auswahl';
 import { Seite } from '../komponenten/Seite';
 import { UpdateBereich } from '../komponenten/Update';
-import { PROXY_AUSWAHL, QUELL_REPOS } from '../lib/vorschlaege';
+import { QUELL_REPOS } from '../lib/vorschlaege';
+import { testeProxy } from '../lib/proxy';
 import { aktualisiereEpg, leereVerlauf, melde, setzeEinstellungen, useApp } from '../store';
 
 function AdressFeld({ label, wert, platzhalter, speichere }: { label: string; wert: string; platzhalter: string; speichere: (w: string) => void }) {
@@ -135,31 +136,26 @@ export function Einstellungen() {
 
       <section aria-labelledby="e-proxy" className={ABSCHNITT}>
         <h2 id="e-proxy" className="text-2xl font-extrabold">
-          Proxy
+          Stream-Proxy
         </h2>
         <Schalter
-          titel="Alles über den Proxy laden"
-          hinweis="Umgeht Sperren des Browsers (CORS). Der Betreiber des Proxys sieht, welche Listen und Sender du öffnest."
+          titel="Streams über den Proxy laden"
+          hinweis="Spielt gesperrte Sender (CORS/403) über deinen eigenen Cloudflare-Worker. Auch ohne Schalter springt der Proxy bei einem gesperrten Sender automatisch ein."
           an={e.proxyAktiv}
           setze={(proxyAktiv) => setzeEinstellungen({ proxyAktiv })}
         />
-        <Auswahl
-          titel="Öffentliche Proxys"
-          hinweis="Fremde Dienste ohne Gewähr. Fällt einer aus, nimm einen anderen."
-          wert={e.proxyUrl}
-          optionen={PROXY_AUSWAHL.map((p) => [p.url, p.name] as const)}
-          setze={(proxyUrl) => setzeEinstellungen({ proxyUrl })}
-        />
         <p className="mb-3 max-w-prose text-sm text-leise">
-          Oder eine eigene Adresse. {'{url}'} steht für die Zieladresse.
+          Adresse deines Workers (siehe README, Abschnitt Stream-Proxy). Der Proxy speichert nichts.
         </p>
         <AdressFeld
-          label="Adresse des Proxys"
+          label="Adresse des Stream-Proxys"
           wert={e.proxyUrl}
-          platzhalter="https://mein-proxy.de/?url={url}"
+          platzhalter="https://dulidan-tv-proxy.deinname.workers.dev"
           speichere={(proxyUrl) => {
             setzeEinstellungen({ proxyUrl });
-            melde('Proxy gespeichert');
+            if (!proxyUrl) return melde('Proxy entfernt.');
+            melde('Teste Verbindung …');
+            void testeProxy(proxyUrl).then((r) => melde(r.meldung));
           }}
         />
       </section>

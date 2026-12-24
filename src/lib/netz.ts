@@ -5,7 +5,12 @@ export type FehlerArt =
   | 'netzwerk'
   | 'cors'
   | 'unsicher'
+  | 'mixed_content'
   | 'gesperrt'
+  | 'referer_blocked'
+  | 'ua_blocked'
+  | 'geo_blocked'
+  | 'token_expired'
   | 'nichtGefunden'
   | 'server'
   | 'timeout'
@@ -24,7 +29,24 @@ export const FEHLERTEXT: Record<FehlerArt, { titel: string; text: string }> = {
     titel: 'Unverschlüsselte Adresse blockiert',
     text: 'Der Stream nutzt http, diese Seite https. Browser sperren das. Über einen Proxy oder in der Fire-TV-App kann er laufen.',
   },
+  mixed_content: {
+    titel: 'Unverschlüsselte Adresse blockiert',
+    text: 'Der Stream nutzt http, diese Seite https. Browser sperren das. Über den Proxy oder in der Fire-TV-App läuft er.',
+  },
   gesperrt: { titel: 'Zugriff verweigert (403)', text: 'Der Sender ist in deinem Land gesperrt oder verlangt eine Anmeldung.' },
+  referer_blocked: {
+    titel: 'Herkunft blockiert',
+    text: 'Der Server verlangt eine bestimmte Herkunft (Referer). Über den Proxy klappt es meistens.',
+  },
+  ua_blocked: {
+    titel: 'Abspieler blockiert',
+    text: 'Der Server lässt nur bestimmte Player zu. Über den Proxy klappt es meistens.',
+  },
+  geo_blocked: { titel: 'Regional gesperrt', text: 'Dieser Stream ist in deinem Land gesperrt (Geoblocking).' },
+  token_expired: {
+    titel: 'Zugang abgelaufen',
+    text: 'Die Zugangs-Adresse ist abgelaufen. Lade die Quelle neu, dann gibt es eine frische Adresse.',
+  },
   nichtGefunden: { titel: 'Stream nicht gefunden (404)', text: 'Die Adresse gibt es nicht mehr. Lade die Quelle neu oder wähle einen anderen Sender.' },
   server: { titel: 'Fehler beim Anbieter', text: 'Der Server des Senders meldet eine Störung. Versuche es später noch einmal.' },
   timeout: { titel: 'Zeitüberschreitung', text: 'Nach 12 Sekunden kam kein Bild. Der Sender ist offline oder sehr langsam.' },

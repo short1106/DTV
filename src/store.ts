@@ -5,9 +5,10 @@ import { dedupliziere, parseM3u } from './lib/m3u';
 import { FEHLERTEXT, type FehlerArt, holeText, NetzFehler } from './lib/netz';
 import { pruefeSender } from './lib/pruefung';
 import { ladeEinstellungen, sichereEinstellungen, speicher } from './lib/speicher';
-import { hash, hostVon, mitProxy, normalisiereUrl } from './lib/url';
+import { proxyZiel } from './lib/proxy';
+import { hash, hostVon, normalisiereUrl } from './lib/url';
 import { kontoProblem, leseKonto, m3uUrl, playerApiUrl, type XtreamLogin, xtreamId } from './lib/xtream';
-import { STANDARD_PROXY, vorschlagsQuellen } from './lib/vorschlaege';
+import { vorschlagsQuellen } from './lib/vorschlaege';
 import type {
   Channel,
   FavoritEintrag,
@@ -208,7 +209,11 @@ export function setzeEinstellungen(teil: Partial<Settings>): void {
   setze({ einstellungen, tv: istTv(einstellungen.tvModus) });
 }
 
-export const proxyVorlage = (): string => zustand.einstellungen.proxyUrl.trim() || STANDARD_PROXY;
+/** Basis-URL des Stream-Proxys (Worker) oder leer, wenn keiner eingerichtet ist. */
+export const proxyBasis = (): string => zustand.einstellungen.proxyUrl.trim();
+
+/** Leitet eine Adresse über den Proxy, sofern einer eingetragen ist. */
+const ueberProxyWenn = (aktiv: boolean, url: string): string => (aktiv && proxyBasis() ? proxyZiel(proxyBasis(), url) : url);
 
 /* ---------- Quellen ---------- */
 
@@ -242,7 +247,7 @@ export async function ladeQuelle(id: string, o: { still?: boolean; proxy?: boole
   setzeLaden(id, { art: 'laedt' });
   try {
     const ueberProxy = o.proxy ?? zustand.einstellungen.proxyAktiv;
-    const text = await holeText(ueberProxy ? mitProxy(proxyVorlage(), quelle.url) : quelle.url);
+    const text = await holeText(ueberProxyWenn(ueberProxy, quelle.url));
     // Zwischenzeitlich gelöscht?
     if (!zustand.quellen.some((q) => q.id === id)) return false;
     const anzahl = await uebernimmPlaylist(quelle, text);
@@ -320,7 +325,7 @@ export async function fuegeXtreamHinzu(login: XtreamLogin): Promise<string | nul
   const id = xtreamId(login);
   if (zustand.quellen.some((q) => q.id === id && q.aktiv)) return 'Diesen Zugang gibt es schon.';
   const ueberProxy = zustand.einstellungen.proxyAktiv;
-  const abruf = (url: string): string => (ueberProxy ? mitProxy(proxyVorlage(), url) : url);
+  const abruf = (url: string): string => ueberProxyWenn(ueberProxy, url);
   let konto;
   try {
     const roh: unknown = JSON.parse(await holeText(abruf(playerApiUrl(login))));
@@ -448,7 +453,7 @@ export async function aktualisiereEpg(): Promise<void> {
   setze({ epgStatus: { ...zustand.epgStatus, laedt: true, fehler: null } });
   try {
     const ids = [...zustand.sender, ...zustand.favoriten.map((f) => f.sender)].flatMap((s) => (s.tvgId ? [s.tvgId] : []));
-    const programme = await ladeEpg(proxyAktiv ? mitProxy(proxyVorlage(), epgUrl) : epgUrl, ids);
+    const programme = await ladeEpg(ueberProxyWenn(proxyAktiv, epgUrl), ids);
     const geladen = Date.now();
     setze({ epg: programme, epgStatus: { laedt: false, geladen, fehler: null } });
     ablage(speicher.sichereEpg({ url: epgUrl, geladen, programme }));
@@ -477,9 +482,11 @@ export async function pruefe(liste: readonly Channel[], still = false): Promise<
     setze({ pruefung: { laeuft: true, fertig, gesamt: liste.length } });
   };
   const uhr = setInterval(leeren, 2000);
+  const proxyAn = zustand.einstellungen.proxyAktiv && proxyBasis() !== '';
   const ausgang = await pruefeSender(liste, {
     parallel: zustand.tv ? 3 : 8,
     signal: steuerung.signal,
+    bereite: proxyAn ? (url) => proxyZiel(proxyBasis(), url) : undefined,
     ergebnis: (s, status) => {
       puffer.set(s.id, status);
       fertig++;

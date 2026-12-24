@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   // dulidan-konto.js ist der unverändert übernommene Baustein des Dulidan-Kontos.
-  { ignores: ['dist', 'android', 'src/konto/dulidan-konto.js'] },
+  { ignores: ['dist', 'android', 'worker', 'src/konto/dulidan-konto.js'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

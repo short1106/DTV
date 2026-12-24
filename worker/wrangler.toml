@@ -1,0 +1,5 @@
+name = "dulidan-tv-proxy"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+# Kostenloser Free-Tier genügt (100.000 Requests/Tag). Keine Variablen, keine Secrets.

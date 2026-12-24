@@ -50,13 +50,3 @@ export const QUELL_REPOS: [string, string][] = [
   ['iptv-org/iptv', 'https://github.com/iptv-org/iptv'],
   ['Free-TV/IPTV', 'https://github.com/Free-TV/IPTV'],
 ];
-
-/** Öffentliche CORS-Proxies. Fremde Dienste ohne Gewähr. */
-export const PROXY_AUSWAHL: { name: string; url: string }[] = [
-  { name: 'AllOrigins', url: 'https://api.allorigins.win/raw?url={url}' },
-  { name: 'corsproxy.io', url: 'https://corsproxy.io/?url={url}' },
-  { name: 'CodeTabs', url: 'https://api.codetabs.com/v1/proxy/?quest={url}' },
-  { name: 'cors.eu.org', url: 'https://cors.eu.org/{rohurl}' },
-];
-
-export const STANDARD_PROXY = 'https://api.allorigins.win/raw?url={url}';

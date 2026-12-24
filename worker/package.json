@@ -1,0 +1,14 @@
+{
+  "name": "dulidan-tv-proxy",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Stream-Proxy für Dulidan TV (Cloudflare Worker)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241106.0",
+    "wrangler": "^3.86.0"
+  }
+}
