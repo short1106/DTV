@@ -4,7 +4,7 @@
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/grund</item>
         <item name="colorPrimaryDark">@color/grund</item>
-        <item name="colorAccent">@color/cyan</item>
+        <item name="colorAccent">@color/akzent</item>
     </style>
 
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
@@ -13,7 +13,7 @@
         <item name="android:background">@null</item>
         <item name="android:windowBackground">@color/grund</item>
         <item name="android:windowFullscreen">true</item>
-        <item name="colorAccent">@color/cyan</item>
+        <item name="colorAccent">@color/akzent</item>
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">

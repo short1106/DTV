@@ -23,7 +23,7 @@ export function UpdateHinweis() {
   const stand = useUpdate();
   if (stand.art !== 'bereit' && stand.art !== 'laedt') return null;
   return (
-    <section aria-label="Update" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-cyan-tief p-4">
+    <section aria-label="Update" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-akzent-tief p-4">
       <p className="min-w-0 flex-1 basis-56">
         <strong>{stand.art === 'bereit' && stand.version ? `Version ${stand.version} ist da.` : 'Eine neue Version ist da.'}</strong>{' '}
         Favoriten und Einstellungen bleiben erhalten.

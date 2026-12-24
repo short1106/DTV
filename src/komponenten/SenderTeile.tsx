@@ -5,28 +5,6 @@ import { schalteFavorit, useApp } from '../store';
 import type { Badge, Channel } from '../types';
 import { Symbol } from './Symbol';
 
-export function SenderLogo({ sender, className }: { sender: Channel; className: string }) {
-  const [kaputt, setKaputt] = useState<string | null>(null);
-  const zeigen = sender.logo && kaputt !== sender.logo;
-  return (
-    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-platte ${className}`} aria-hidden="true">
-      {zeigen ? (
-        <img
-          src={sender.logo ?? undefined}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          className="h-full w-full object-contain p-[8%]"
-          onError={() => setKaputt(sender.logo)}
-        />
-      ) : (
-        <span className="line-clamp-2 px-1 text-center text-[0.7rem] font-bold leading-tight text-grund">{sender.name}</span>
-      )}
-    </span>
-  );
-}
-
 const BADGES: Record<Badge, { zeichen: string; text: string }> = {
   abo: { zeichen: 'Ⓢ', text: 'Abo' },
   geo: { zeichen: 'Ⓖ', text: 'Geoblockt' },
@@ -58,7 +36,7 @@ export function Hervorgehoben({ text, suche }: { text: string; suche: string }) 
     <>
       {markiereTreffer(text, suche).map((s, i) =>
         s.treffer ? (
-          <mark key={i} className="rounded-sm bg-cyan text-grund">
+          <mark key={i} className="rounded-sm bg-akzent text-grund">
             {s.text}
           </mark>
         ) : (
@@ -92,7 +70,7 @@ export function FavoritKnopf({ sender, className = '' }: { sender: Channel; clas
       aria-pressed={aktiv}
       aria-label={aktiv ? `${sender.name} aus Favoriten entfernen` : `${sender.name} zu Favoriten hinzufügen`}
       onClick={() => schalteFavorit(sender)}
-      className={`flex items-center justify-center ${aktiv ? 'text-cyan' : ''} ${className}`}
+      className={`flex items-center justify-center ${aktiv ? 'text-akzent' : ''} ${className}`}
     >
       <Symbol name="stern" gefuellt={aktiv} className="h-[1.6rem] w-[1.6rem]" />
     </button>

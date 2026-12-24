@@ -4,16 +4,20 @@ import { Einstellungen } from './ansichten/Einstellungen';
 import { Hinweis, Onboarding } from './ansichten/Einstieg';
 import { Anmeldung, Konto } from './ansichten/Konto';
 import { Player } from './ansichten/Player';
+import { Programm } from './ansichten/Programm';
 import { Quellen } from './ansichten/Quellen';
 import { Sender } from './ansichten/Sender';
 import { Start } from './ansichten/Start';
 import { Suche } from './ansichten/Suche';
 import { KontextMenue } from './komponenten/KontextMenue';
+import { Vorspann, Wortmarke } from './komponenten/Marke';
+import { useJetzt } from './komponenten/SenderTeile';
 import { Symbol } from './komponenten/Symbol';
 import { type Ansicht, geheZu, useRoute, zurueck } from './lib/navigation';
 import { useKonto } from './konto/konto';
 import { istNativ } from './lib/nativ';
 import { bewegeFokus, fokusStart, merkeFokus, type Richtung } from './lib/raum';
+import { uhrzeit } from './lib/text';
 import { findeSender, useApp } from './store';
 
 /** Anmelde-Sperre: Ohne Dulidan-Konto gibt die App nichts frei. */
@@ -21,18 +25,19 @@ function Anmeldesperre() {
   return (
     <main className="hoehe rand-sicher overflow-auto">
       <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-6 py-8">
-        <h1 className="text-3xl font-extrabold tracking-tight">
-          Dulidan <span className="font-light">TV</span>
-        </h1>
+        <Wortmarke className="text-3xl" />
         <Anmeldung />
       </div>
     </main>
   );
 }
 
-const NAV: [Ansicht, string][] = [
+const HAUPT: [Ansicht, string][] = [
   ['start', 'Start'],
   ['sender', 'Sender'],
+  ['programm', 'Programm'],
+];
+const NEBEN: [Ansicht, string][] = [
   ['suche', 'Suche'],
   ['quellen', 'Quellen'],
   ['konto', 'Konto'],
@@ -103,23 +108,52 @@ function useFernbedienung(tv: boolean, oeffneMenue: (senderId: string | null) =>
   }, []);
 }
 
-function Navigation({ aktiv }: { aktiv: Ansicht }) {
+function Kopfzeile({ aktiv }: { aktiv: Ansicht }) {
   return (
-    <nav
-      aria-label="Hauptnavigation"
-      data-gruppe
-      className="flex shrink-0 gap-1 max-md:justify-around max-md:border-t max-md:border-linie max-md:pt-2 md:w-[11.500rem] md:flex-col"
-    >
-      <p className="mb-4 px-3 text-xl font-extrabold tracking-tight max-md:hidden" aria-hidden="true">
-        Dulidan <span className="font-light">TV</span>
-      </p>
-      {NAV.map(([ansicht, text]) => (
+    <header className="flex shrink-0 items-center gap-4 md:gap-8">
+      <Wortmarke className="text-lg md:text-xl" />
+      <nav aria-label="Hauptnavigation" data-gruppe className="flex min-w-0 flex-1 items-center gap-1 max-md:justify-end">
+        {HAUPT.map(([ansicht, text]) => (
+          <button
+            key={ansicht}
+            type="button"
+            aria-current={ansicht === aktiv ? 'page' : undefined}
+            onClick={() => geheZu(ansicht)}
+            className={`min-h-[2.75rem] rounded-full px-5 font-semibold max-md:hidden ${ansicht === aktiv ? 'bg-text text-grund' : 'hover:bg-white/10'}`}
+          >
+            {text}
+          </button>
+        ))}
+        <span className="flex-1 max-md:hidden" />
+        {NEBEN.map(([ansicht, text]) => (
+          <button
+            key={ansicht}
+            type="button"
+            aria-label={text}
+            title={text}
+            aria-current={ansicht === aktiv ? 'page' : undefined}
+            onClick={() => geheZu(ansicht)}
+            className={`flex h-11 w-11 items-center justify-center rounded-full ${ansicht === aktiv ? 'bg-text text-grund' : 'hover:bg-white/10'} ${ansicht === 'suche' ? 'max-md:hidden' : ''}`}
+          >
+            <Symbol name={ansicht} />
+          </button>
+        ))}
+      </nav>
+      <time className="font-titel text-2xl font-extrabold tabular-nums max-md:hidden">{uhrzeit(useJetzt())}</time>
+    </header>
+  );
+}
+
+function Fussleiste({ aktiv }: { aktiv: Ansicht }) {
+  return (
+    <nav aria-label="Hauptnavigation" className="flex shrink-0 md:hidden">
+      {[...HAUPT, ...NEBEN.slice(0, 1)].map(([ansicht, text]) => (
         <button
           key={ansicht}
           type="button"
           aria-current={ansicht === aktiv ? 'page' : undefined}
           onClick={() => geheZu(ansicht)}
-          className={`balken flex items-center gap-3 rounded-lg hover:bg-flaeche max-md:min-w-0 max-md:flex-col max-md:gap-1 max-md:px-1 max-md:py-1 max-md:text-[0.7rem] md:min-h-[2.900rem] md:px-3 ${ansicht === aktiv ? 'font-semibold text-cyan' : 'text-leise'} ${ansicht === 'konto' ? 'max-md:hidden' : ''}`}
+          className={`flex min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[0.8rem] font-semibold ${ansicht === aktiv ? 'text-text' : 'text-leise'}`}
         >
           <Symbol name={ansicht} />
           {text}
@@ -189,7 +223,9 @@ export function App() {
   if (stufe === 'laden') {
     return (
       <main className="hoehe flex items-center justify-center" aria-busy="true">
-        <h1 className="text-3xl font-extrabold tracking-tight">Dulidan TV</h1>
+        <h1>
+          <Wortmarke lebendig className="text-5xl md:text-7xl" />
+        </h1>
       </main>
     );
   }
@@ -197,24 +233,28 @@ export function App() {
   if (stufe === 'hinweis') return <Hinweis />;
   if (stufe === 'onboarding') return <Onboarding />;
 
-  const Inhalt = { start: Start, sender: Sender, suche: Suche, quellen: Quellen, konto: Konto, einstellungen: Einstellungen }[basis];
+  const Inhalt = { start: Start, sender: Sender, programm: Programm, suche: Suche, quellen: Quellen, konto: Konto, einstellungen: Einstellungen }[basis];
   return (
     <>
+      <Vorspann />
       <div
-        className={`rand-sicher hoehe flex gap-4 max-md:flex-col-reverse max-md:gap-2 md:gap-8 ${imPlayer ? 'invisible' : ''}`}
+        className={`rand-sicher hoehe relative isolate flex flex-col gap-3 md:gap-5 ${imPlayer ? 'invisible' : ''}`}
         onFocus={(e) => {
           letzterFokus.current = e.target;
         }}
       >
-        <Navigation aktiv={basis} />
+        <Kopfzeile aktiv={basis} />
         <main className="min-h-0 min-w-0 flex-1">
-          <Inhalt />
+          <div key={basis} className="aufblenden h-full">
+            <Inhalt />
+          </div>
         </main>
+        <Fussleiste aktiv={basis} />
       </div>
-      {spielt && <Player key={spielt.id} sender={spielt} />}
+      {spielt && <Player sender={spielt} />}
       {menue && <KontextMenue senderId={menue.senderId} schliessen={schliesse} />}
       <div role="status" className="rand-sicher pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center max-md:mb-16">
-        {meldung && <p className="rounded-xl bg-text px-5 py-3 font-semibold text-grund">{meldung.text}</p>}
+        {meldung && <p className="rein rounded-full bg-text px-6 py-3 font-semibold text-grund">{meldung.text}</p>}
       </div>
     </>
   );

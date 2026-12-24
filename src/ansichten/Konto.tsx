@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Auswahl, Schalter } from '../komponenten/Auswahl';
+import { Testbildroehre } from '../komponenten/Bild';
 import { Seite } from '../komponenten/Seite';
 import type { Freund } from '../konto/dulidan-konto.js';
 import { freundAktion, freundHinzufuegen, gleicheKontoAb, ladeFreunde, meldeAb, meldeAn, useKonto } from '../konto/konto';
@@ -40,8 +41,8 @@ export function Anmeldung() {
   };
 
   return (
-    <div className="grid max-w-5xl items-start gap-8 md:grid-cols-2">
-      <form onSubmit={(e) => void absenden(e)} noValidate className="flex flex-col gap-3 rounded-2xl bg-flaeche p-5">
+    <div className="grid items-start gap-8 md:grid-cols-2 md:gap-12">
+      <form onSubmit={(e) => void absenden(e)} noValidate className="flex flex-col gap-3 rounded-3xl bg-flaeche p-5">
         <div role="group" aria-label="Anmelden oder registrieren" className="flex gap-2">
           <button type="button" data-start aria-pressed={!neu} className="knopf flex-1" onClick={() => setNeu(false)}>
             Anmelden
@@ -106,13 +107,14 @@ export function Anmeldung() {
           {laeuft ? 'Schlüssel wird geschmiedet …' : neu ? 'Registrieren' : 'Anmelden'}
         </button>
         {text && (
-          <p role={text.fehler ? 'alert' : 'status'} className={text.fehler ? 'text-fehler' : 'text-cyan'}>
+          <p role={text.fehler ? 'alert' : 'status'} className={text.fehler ? 'text-fehler' : 'text-akzent'}>
             {text.text}
           </p>
         )}
       </form>
       <div className="max-w-prose">
-        <h2 className="text-2xl font-extrabold tracking-tight">Ein Dulidan-Konto für alles</h2>
+        <Testbildroehre className="mx-auto mb-6 w-max text-[min(0.8vw,3.2px)] md:text-[min(0.36vw,0.6vh)]" />
+        <h2 className="text-3xl font-extrabold">Ein Dulidan-Konto für alles</h2>
         <p className="mt-2 text-leise">
           Melde dich mit denselben Daten an wie in Dulidan Web, Music oder Works. Favoriten, Verlauf und Quellen sind dann auf Handy, PC und
           Fernseher gleich.
@@ -144,7 +146,7 @@ function Avatar({ name, className }: { name: string; className: string }) {
     .map((w) => w.charAt(0).toUpperCase())
     .join('');
   return (
-    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-cyan-tief font-bold text-cyan ${className}`}>
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-akzent-tief font-bold text-akzent ${className}`}>
       {initialen || '?'}
     </span>
   );
@@ -171,7 +173,7 @@ function FreundZeile({ freund, serverZeit }: { freund: Freund; serverZeit: numbe
           <span className="truncate">{freund.name || 'Ohne Namen'}</span>
           <Rolle rolle={freund.role} />
         </span>
-        <span className={`block truncate text-sm ${status ? 'text-cyan' : 'text-leise'}`}>
+        <span className={`block truncate text-sm ${status ? 'text-akzent' : 'text-leise'}`}>
           {offen ? (freund.dir === 'in' ? 'möchte mit dir befreundet sein' : 'Anfrage gesendet') : (status ?? 'offline')}
         </span>
       </span>
@@ -212,11 +214,11 @@ function Profil() {
   return (
     <div className="grid max-w-5xl items-start gap-6 md:grid-cols-2">
       <div className="flex flex-col gap-6">
-        <section aria-label="Profil" className="rounded-2xl bg-flaeche p-5">
+        <section aria-label="Profil" className="rounded-3xl bg-flaeche p-5">
           <div className="flex items-center gap-4">
             <Avatar name={nutzer.name || nutzer.email} className="h-16 w-16 text-2xl" />
             <div className="min-w-0">
-              <p className="flex items-center gap-2 text-xl font-bold">
+              <p className="flex items-center gap-2 text-2xl font-extrabold">
                 <span className="truncate">{nutzer.name || 'Dulidan-Konto'}</span>
                 <Rolle rolle={konto.rolle} />
               </p>
@@ -238,7 +240,7 @@ function Profil() {
             </button>
           </div>
         </section>
-        <section aria-label="Sichtbarkeit" className="rounded-2xl bg-flaeche px-5 py-2">
+        <section aria-label="Sichtbarkeit" className="rounded-3xl bg-flaeche px-5 py-2">
           <Auswahl
             titel="Was Freunde von dir sehen"
             wert={sichtbarkeit}
@@ -251,8 +253,8 @@ function Profil() {
           />
         </section>
       </div>
-      <section aria-labelledby="freunde" className="rounded-2xl bg-flaeche p-5">
-        <h2 id="freunde" className="text-xl font-bold">
+      <section aria-labelledby="freunde" className="rounded-3xl bg-flaeche p-5">
+        <h2 id="freunde" className="text-2xl font-extrabold">
           Freunde
         </h2>
         {konto.code && (
@@ -278,7 +280,7 @@ function Profil() {
           </button>
         </form>
         {antwort && (
-          <p role="status" className={`mt-2 text-sm ${antwort.ok ? 'text-cyan' : 'text-fehler'}`}>
+          <p role="status" className={`mt-2 text-sm ${antwort.ok ? 'text-akzent' : 'text-fehler'}`}>
             {antwort.text}
           </p>
         )}

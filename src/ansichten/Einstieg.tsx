@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Schalter } from '../komponenten/Auswahl';
+import { Wortmarke } from '../komponenten/Marke';
 import { RiesenWarnung } from '../komponenten/RiesenWarnung';
 import { geheZu } from '../lib/navigation';
 import { RIESEN_LISTE } from '../lib/vorschlaege';
@@ -9,7 +10,8 @@ export function Hinweis() {
   return (
     <main className="rand-sicher hoehe flex flex-col items-start justify-center overflow-y-auto">
       <div className="mx-auto max-w-2xl">
-        <h1 className="text-4xl font-extrabold tracking-tight">Bevor es losgeht</h1>
+        <Wortmarke className="mb-8 text-2xl" />
+        <h1 className="text-5xl font-extrabold leading-none md:text-6xl">Bevor es losgeht</h1>
         <ul className="mt-6 space-y-4 text-lg">
           <li>Dulidan TV speichert keine Videos und bietet selbst keine Sender an.</li>
           <li>Alle Streams kommen aus den Quellen, die du auswählst oder hinzufügst. Du bist dafür verantwortlich, dass du sie nutzen darfst.</li>
@@ -46,7 +48,7 @@ export function Onboarding() {
   return (
     <main className="rand-sicher hoehe flex flex-col">
       <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col">
-        <h1 className="text-3xl font-extrabold tracking-tight">Was möchtest du schauen?</h1>
+        <h1 className="text-4xl font-extrabold md:text-5xl">Was möchtest du schauen?</h1>
         <p className="mt-2 max-w-prose text-leise">
           Dulidan TV kommt ohne Sender. Wähle öffentliche Listen aus oder füge gleich deine eigene Playlist hinzu. Du kannst das später
           jederzeit ändern.
@@ -55,7 +57,7 @@ export function Onboarding() {
           {quellen
             .filter((q) => q.vorschlag)
             .map((q) => (
-              <li key={q.id} className="rounded-xl bg-flaeche px-4">
+              <li key={q.id} className="rounded-3xl bg-flaeche px-5">
                 <Schalter
                   titel={q.name}
                   {...(q.url === RIESEN_LISTE ? { hinweis: 'Rund 10.000 Sender, lädt länger' } : {})}

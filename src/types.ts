@@ -58,6 +58,8 @@ export interface Settings {
   epgUrl: string;
   tvModus: TvModus;
   autoplay: boolean;
+  /** Stummes Livebild auf der Startseite */
+  liveVorschau: boolean;
   bevorzugteQualitaet: Qualitaet;
   toteAusblenden: boolean;
   autoPruefung: boolean;

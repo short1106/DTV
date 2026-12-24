@@ -17,8 +17,17 @@ bezahlten APIs – alles passiert auf deinem Gerät.
   YouTube/Twitch/Dailymotion-Seiten landen im Embed-Player statt im Stream-Player.
 - **Sender-Browser** mit Gruppen, virtualisierter Liste (zehntausende Sender
   flüssig), Suche mit Umlaut- und Akzent-Normalisierung und Treffer-Hervorhebung.
+- **Fernsehwand**: Favoriten stehen als kleine Röhrenfernseher nebeneinander.
+  Logos kommen aus der Playlist. Fehlt eines oder lädt es nicht, hilft eine
+  mitgelieferte Datenbank (Quelle: iptv-org, auffrischen mit
+  `node scripts/senderlogos.mjs`), erst danach ein gezeichnetes Bild.
+- **Startseite mit Livebild**: der gewählte Sender läuft stumm im großen
+  Fernseher (abschaltbar), darunter Reihen nach laufendem Programm und Themen.
+- **Umschalten im Player** über das Senderrad, auf dem Handy über eine
+  Wählscheibe, dazu Kanal- und Bild-auf/ab-Tasten.
 - **Favoriten & Verlauf**, die einen Neustart überleben (IndexedDB).
-- **Programmführer (EPG)** aus einer XMLTV-Datei (`.xml` oder `.xml.gz`).
+- **Programmführer (EPG)** aus einer XMLTV-Datei (`.xml` oder `.xml.gz`),
+  als Übersicht der nächsten zwei Stunden (Handy: eine Stunde).
 - **Fehlerbehandlung** pro Sender: Netzwerk, CORS, 403/404, Timeout, fehlender
   Codec – jeweils mit verständlichem Text und „Über Proxy erneut versuchen“.
 - **Health-Check**, der tote Sender im Hintergrund erkennt und ausblendet.

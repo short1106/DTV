@@ -33,7 +33,7 @@ function QuellenZeile({ quelle }: { quelle: PlaylistSource }) {
     else void setzeQuelleAktiv(quelle.id, aktiv);
   };
   return (
-    <li className="rounded-xl bg-flaeche px-4 py-1">
+    <li className="rounded-3xl bg-flaeche px-5 py-1">
       <Schalter
         titel={quelle.name}
         hinweis={laden?.art === 'laedt' ? 'Wird geladen …' : `${quelle.dateiName ?? hostVon(quelle.url ?? '')}. ${stand}`}
@@ -160,7 +160,7 @@ export function Quellen() {
 
       {eigene.length > 0 && (
         <section aria-labelledby="eigene" className="mb-8">
-          <h2 id="eigene" className="mb-2 text-xl font-bold">
+          <h2 id="eigene" className="mb-2 text-2xl font-extrabold">
             Deine Quellen
           </h2>
           <ul className="grid gap-2 md:grid-cols-2">
@@ -173,7 +173,7 @@ export function Quellen() {
 
       {vorschlaege.length > 0 && (
         <section aria-labelledby="vorschlaege">
-          <h2 id="vorschlaege" className="text-xl font-bold">
+          <h2 id="vorschlaege" className="text-2xl font-extrabold">
             Vorschläge
           </h2>
           <p className="mb-3 max-w-prose text-leise">Öffentliche Listen aus freien Projekten. Schalte ein, was dich interessiert.</p>
