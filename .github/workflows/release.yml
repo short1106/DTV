@@ -4,6 +4,11 @@ name: Release und Web-App
 #   - ein GitHub-Release mit der signierten Fire-TV-/Android-APK
 #   - die Web-App auf GitHub Pages
 # Die App selbst fragt dieses Release ab und bietet das Update an.
+#
+# Einmalig nötig: Pages auf "GitHub Actions" stellen
+#   Repo -> Settings -> Pages -> Build and deployment -> Source: GitHub Actions
+# (Das kann der Workflow-Token nicht selbst setzen. Ohne diese Einstellung
+#  schlägt nur der Pages-Job fehl; das APK-Release wird trotzdem erstellt.)
 
 on:
   push:
@@ -54,11 +59,6 @@ jobs:
 
       - name: Web-App bauen
         run: npm run build
-
-      - name: Pages vorbereiten
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Web-App als Pages-Artefakt
         uses: actions/upload-pages-artifact@v3
@@ -148,10 +148,17 @@ jobs:
   pages:
     needs: bauen
     runs-on: ubuntu-latest
+    # Scheitert dieser Job (z. B. weil Pages noch nicht auf "GitHub Actions"
+    # steht), bleibt das APK-Release davon unberührt.
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: Pages aktivieren (sofern erlaubt)
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Auf GitHub Pages veröffentlichen
         id: deploy
         uses: actions/deploy-pages@v4
