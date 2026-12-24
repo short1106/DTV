@@ -433,7 +433,7 @@ function VideoPlayer({ sender, dreh, liste, video, vollbild }: VideoProps) {
   const uModus = useApp((z) => z.einstellungen.uebersetzerModus);
   const uSprache = useApp((z) => z.einstellungen.uebersetzerSprache);
   const uVersatz = useApp((z) => z.einstellungen.uebersetzerVersatz);
-  const ueb = useUebersetzer(videoEl, uModus, uSprache, uVersatz);
+  const ueb = useUebersetzer(videoEl, uModus, uSprache, uVersatz, proxyBasis());
   const [panelOffen, setPanelOffen] = useState(false);
   const spielt = phase.art === 'spielt';
   const overlay = hochkant || !spielt || !ruhig;

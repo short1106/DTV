@@ -117,6 +117,26 @@ Streams ist eine Anfrage – für einen Haushalt genügt das, für viele paralle
 Nutzer oder Dauerstreaming lohnt sich irgendwann ein eigener kleiner **VPS**
 (z. B. mit einem schlanken Node-/Caddy-Proxy), der keine Anfragegrenze hat.
 
+### Server-Übersetzung (für Fire TV)
+
+Spracherkennung und Bild-OCR laufen im Browser und sind für den **Fire-TV-Stick**
+zu schwer. Damit auch dort **gesprochene Sprache** übersetzt wird, erledigt der
+Worker das per **Cloudflare Workers AI**: Der Stick schickt den Ton an
+`POST /uebersetze`, der Worker erkennt ihn (Whisper) und übersetzt ihn (m2m100)
+und gibt die fertige Untertitelzeile zurück – **keine Last auf dem Gerät, kein
+Tonaussetzer**. Dafür ist in [`worker/wrangler.toml`](worker/wrangler.toml) die
+`[ai]`-Anbindung eingetragen; einmal **neu ausrollen**:
+
+```
+cd worker
+npx wrangler deploy
+```
+
+Voraussetzung ist nur, dass unter **Einstellungen → Stream-Proxy** die
+Worker-Adresse eingetragen ist (dieselbe wie für den Proxy). Workers AI läuft im
+**kostenlosen Tageskontingent**; bei Dauernutzung kann es aufgebraucht werden.
+Auf PC/Handy bleibt die Erkennung weiter lokal (kostenlos, ohne Kontingent).
+
 ### Automatischer Rückfall
 
 Auch ohne eingeschalteten Schalter springt der Proxy automatisch ein: Scheitert

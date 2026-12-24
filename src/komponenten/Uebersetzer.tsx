@@ -3,6 +3,7 @@ import { type Erfassung, erfasseFilmTon, istStille } from '../lib/uebersetzer/au
 import { Erkenner } from '../lib/uebersetzer/client';
 import { Bildleser } from '../lib/uebersetzer/ocr';
 import { uebersetzeOnline } from '../lib/uebersetzer/online';
+import { uebersetzeTonServer } from '../lib/uebersetzer/server';
 import { SPRACHEN } from '../lib/uebersetzer/sprachen';
 import type { UebersetzerModus } from '../types';
 
@@ -33,7 +34,7 @@ function cueText(spur: TextTrack): string {
  *  - Text, der im Bild steht (eingebrannte Untertitel/Einblendungen, per OCR).
  * Jede Quelle, die lesbar ist, trägt bei; was nicht lesbar ist, wird still übersprungen.
  */
-export function useUebersetzer(video: HTMLVideoElement | null, modus: UebersetzerModus, sprache: string, versatz = 0): UebersetzerStand {
+export function useUebersetzer(video: HTMLVideoElement | null, modus: UebersetzerModus, sprache: string, versatz = 0, server = ''): UebersetzerStand {
   const [status, setStatus] = useState<UebersetzerStand['status']>('aus');
   const [meldung, setMeldung] = useState<string | null>(null);
   const [untertitel, setUntertitel] = useState<string | null>(null);
@@ -149,6 +150,26 @@ export function useUebersetzer(video: HTMLVideoElement | null, modus: Uebersetze
             setMeldung(null);
           }
         });
+    } else if (server) {
+      // Schwaches Gerät mit eigenem Worker: Ton zum Server schicken, der ihn per
+      // Workers AI erkennt UND übersetzt. Keine Last auf dem Gerät, kein Tonaussetzer.
+      erfassung = erfasseFilmTon(
+        video,
+        FENSTER_SEK,
+        (pcm) => {
+          if (!lebt || beschaeftigt || istStille(pcm)) return;
+          beschaeftigt = true;
+          void uebersetzeTonServer(server, pcm, spracheRef.current)
+            .then((text) => {
+              if (lebt && text) zeige(text);
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              beschaeftigt = false;
+            });
+        },
+        versatz,
+      );
     }
 
     // --- Quelle 3: Text im Bild (OCR) ---
@@ -204,7 +225,7 @@ export function useUebersetzer(video: HTMLVideoElement | null, modus: Uebersetze
       void leser?.schliesse();
       setUntertitel(null);
     };
-  }, [video, modus, versatz]);
+  }, [video, modus, versatz, server]);
 
   return { status, meldung, untertitel };
 }

@@ -38,7 +38,7 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
   const uModus = useApp((z) => z.einstellungen.uebersetzerModus);
   const uSprache = useApp((z) => z.einstellungen.uebersetzerSprache);
   const uVersatz = useApp((z) => z.einstellungen.uebersetzerVersatz);
-  const ueb = useUebersetzer(videoEl, uModus, uSprache, uVersatz);
+  const ueb = useUebersetzer(videoEl, uModus, uSprache, uVersatz, proxyBasis());
 
   // Serienfolgen sicherstellen.
   useEffect(() => {

@@ -4,6 +4,7 @@
 // auf sich selbst um und folgt Weiterleitungen serverseitig. Speichert nichts, loggt nichts.
 
 import { dekodiereZiel, istPlaylist, schreibePlaylistUm } from './rewrite';
+import { uebersetzeTon, type Env } from './uebersetzer';
 
 const PLAYER_UA = 'VLC/3.0.20 LibVLC/3.0.20';
 const ZEITLIMIT_MS = 15_000;
@@ -28,11 +29,15 @@ function fehler(status: number, ursache: string, detail: string): Response {
 }
 
 export default {
-  async fetch(request: Request): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const anfrage = new URL(request.url);
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsKopf({ 'Access-Control-Max-Age': '86400' }) });
+    }
+    // Server-Übersetzung: Ton rein, fertige Untertitel raus (für schwache Geräte wie Fire TV).
+    if (anfrage.pathname === '/uebersetze') {
+      return uebersetzeTon(request, env);
     }
     if (anfrage.pathname !== '/p') {
       return fehler(404, 'kein_endpunkt', 'Nur /p?u=<base64url> wird bedient.');
