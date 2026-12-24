@@ -18,7 +18,11 @@ bezahlten APIs – alles passiert auf deinem Gerät.
 - **Sender-Browser** mit Gruppen, virtualisierter Liste (zehntausende Sender
   flüssig), Suche mit Umlaut- und Akzent-Normalisierung und Treffer-Hervorhebung.
 - **Fernsehwand**: Favoriten stehen als kleine Röhrenfernseher nebeneinander.
-  Jeder Sender bekommt ein eigenes Bild, das aus Name und Gruppe entsteht.
+  Logos kommen aus der Playlist. Fehlt eines oder lädt es nicht, hilft eine
+  mitgelieferte Datenbank (Quelle: iptv-org, auffrischen mit
+  `node scripts/senderlogos.mjs`), erst danach ein gezeichnetes Bild.
+- **Startseite mit Livebild**: der gewählte Sender läuft stumm im großen
+  Fernseher (abschaltbar), darunter Reihen nach laufendem Programm und Themen.
 - **Umschalten im Player** über das Senderrad, auf dem Handy über eine
   Wählscheibe, dazu Kanal- und Bild-auf/ab-Tasten.
 - **Favoriten & Verlauf**, die einen Neustart überleben (IndexedDB).

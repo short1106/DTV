@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { logoFinder } from '../src/lib/logodaten';
+import { DUNKLE_PLATTE, HELLE_PLATTE, werteLogoAus } from '../src/lib/logofarbe';
 import { bloecke, fensterStart, fortschritt, nachbar, zappListe } from '../src/lib/programmplan';
 import { senderbild } from '../src/lib/senderbild';
 import type { Channel } from '../src/types';
@@ -66,5 +68,39 @@ describe('Zappen', () => {
     expect(nachbar([a, b, d], 'a', -1)?.id).toBe('d');
     expect(nachbar([a, b, d], 'd', 1)?.id).toBe('a');
     expect(nachbar([a], 'a', 1)).toBeNull();
+  });
+});
+
+describe('Senderlogos', () => {
+  const finde = logoFinder([
+    ['RTL.de', 'RTL|RTL Television', '~rtl.png'],
+    ['RTLZwei.de', 'RTL Zwei|RTL2', '~rtl2.png'],
+    ['RTL.nl', 'RTL', '~falsch.png'],
+    ['3sat.de', '3sat', 'https://beispiel.de/3sat.png'],
+  ]);
+  it.each([
+    ['DE: RTL HD', null, 'https://i.imgur.com/rtl.png'],
+    ['|DE| RTL2 FHD', null, 'https://i.imgur.com/rtl2.png'],
+    ['3sat (720p)', null, 'https://beispiel.de/3sat.png'],
+    ['Irgendwas', '3sat.de@SD', 'https://beispiel.de/3sat.png'],
+    ['RTL Nitro', null, null],
+    ['Radio RTL', null, null],
+  ])('%s / %s', (name, tvgId, soll) => expect(finde({ name, tvgId })).toBe(soll));
+
+  const flaeche = (mal: (x: number, y: number) => readonly [number, number, number, number]) =>
+    new Uint8ClampedArray(Array.from({ length: 64 }, (_, i) => [...mal(i % 8, Math.floor(i / 8))]).flat());
+  it('legt weiße Logos auf dunklen und schwarze auf hellen Grund', () => {
+    const logo = (w: number) => werteLogoAus(flaeche((x) => (x > 2 && x < 6 ? [w, w, w, 255] : [0, 0, 0, 0])), 8);
+    expect(logo(255)).toEqual({ platte: DUNKLE_PLATTE, deckend: false, farbe: null, zoom: 1 });
+    expect(logo(0)).toEqual({ platte: HELLE_PLATTE, deckend: false, farbe: null, zoom: 1 });
+  });
+  it('setzt den Hintergrund deckender Logos fort und findet ihre Farbe', () => {
+    const l = werteLogoAus(flaeche((x, y) => (x > 2 && x < 5 && y > 2 && y < 5 ? [255, 255, 255, 255] : [200, 20, 40, 255])), 8);
+    expect(l).toEqual({ platte: '#c81428', deckend: true, farbe: '#c81428', zoom: 1 });
+  });
+  it('gleicht leeren Rand aus, aber nur bei mittigem Motiv', () => {
+    const logo = (von: number) => werteLogoAus(flaeche((x, y) => (x >= von && x < von + 4 && y > 1 && y < 6 ? [0, 0, 0, 255] : [0, 0, 0, 0])), 8).zoom;
+    expect(logo(2)).toBe(1.9);
+    expect(logo(0)).toBe(1);
   });
 });

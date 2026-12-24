@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Bild } from '../komponenten/Bild';
+import { SenderLogo } from '../komponenten/SenderLogo';
 import { SenderListe } from '../komponenten/SenderListe';
 import { VirtuelleListe } from '../komponenten/VirtuelleListe';
 import { gruppenVon } from '../lib/m3u';
 import { geheZu, spieleAb } from '../lib/navigation';
 import { useProgramm } from '../komponenten/SenderTeile';
-import { senderbild } from '../lib/senderbild';
 import { sucheSender } from '../lib/text';
 import { useVerzoegert } from '../lib/verzoegert';
 import { pruefe, stoppePruefung, useApp } from '../store';
@@ -23,12 +22,13 @@ function Geraet({ sender, nr }: { sender: Channel; nr: number }) {
       data-start={nr === 1 || undefined}
       data-sender={sender.id}
       onClick={() => spieleAb(sender.id)}
-      className="balken flex h-[10rem] min-w-0 flex-col rounded-[1.6rem] bg-erhoben p-2 text-left shadow-[inset_0_0.15rem_0_#4a2f73] hover:bg-[#3a2359]"
+      style={{ animationDelay: `${Math.min(nr, 14) * 40}ms` }}
+      className="balken karte rein flex h-[9.3rem] min-w-0 flex-col rounded-[1.6rem] bg-erhoben p-2 text-left shadow-[inset_0_0.15rem_0_#4a2f73] hover:bg-[#3a2359]"
     >
       <span className="flex min-h-0 w-full flex-1 gap-2">
         <span className="min-w-0 flex-1 rounded-[1.2rem] bg-grund p-1">
           <span className="glas relative block h-full overflow-hidden rounded-[1rem]">
-            <Bild bild={senderbild(sender)} />
+            <SenderLogo sender={sender} rand="12%" className="einschalten h-full w-full" />
           </span>
         </span>
         <span className="flex w-10 shrink-0 flex-col items-center justify-between py-1">
@@ -47,7 +47,7 @@ function Geraet({ sender, nr }: { sender: Channel; nr: number }) {
 /** Die Favoriten als Schaufenster voller Fernseher */
 function Fernsehwand({ sender }: { sender: readonly Channel[] }) {
   return (
-    <div data-gruppe className="-m-1 grid flex-1 auto-rows-min grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain p-1 md:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
+    <div data-gruppe className="-mx-2 grid flex-1 auto-rows-min grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain px-2 py-2 md:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
       {sender.map((s, i) => (
         <Geraet key={s.id} sender={s} nr={i + 1} />
       ))}
@@ -127,7 +127,7 @@ export function Sender() {
               type="button"
               aria-current={g === gruppe}
               onClick={() => setWahl(g)}
-              className={`balken flex h-[2.700rem] w-full items-center gap-2 rounded-full px-4 text-left hover:bg-flaeche ${g === gruppe ? 'bg-cyan-tief font-semibold text-cyan' : ''}`}
+              className={`balken flex h-[2.700rem] w-full items-center gap-2 rounded-full px-4 text-left hover:bg-flaeche ${g === gruppe ? 'bg-akzent-tief font-semibold text-akzent' : ''}`}
             >
               <span className="min-w-0 flex-1 truncate">{name(g)}</span>
               <span className="balken-leise text-sm tabular-nums text-leise">{zahl(g)}</span>

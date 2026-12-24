@@ -62,6 +62,12 @@ export function Einstellungen() {
           an={e.autoplay}
           setze={(autoplay) => setzeEinstellungen({ autoplay })}
         />
+        <Schalter
+          titel="Livebild auf der Startseite"
+          hinweis="Zeigt den gewählten Sender stumm im großen Fernseher, höchstens drei Minuten. Nicht bei Xtream-Zugängen und nicht über Mobilfunk."
+          an={e.liveVorschau}
+          setze={(liveVorschau) => setzeEinstellungen({ liveVorschau })}
+        />
         <Auswahl
           titel="Bevorzugte Qualität"
           hinweis="Höchstens diese Auflösung. Hilft bei langsamem Internet und spart Daten."

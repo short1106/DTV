@@ -30,7 +30,7 @@
   }
   :focus-visible,
   html.tv :focus {
-    outline: 3px solid theme('colors.cyan.DEFAULT');
+    outline: 3px solid theme('colors.akzent.DEFAULT');
     outline-offset: 3px;
   }
   html.tv :focus {
@@ -60,12 +60,12 @@
     @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-full bg-erhoben px-5 font-semibold hover:bg-linie disabled:opacity-50;
   }
   .knopf-haupt {
-    @apply bg-cyan text-grund hover:bg-text;
+    @apply bg-akzent text-grund hover:bg-text;
   }
   .knopf[aria-pressed='true'] {
-    @apply bg-cyan-tief text-cyan;
+    @apply bg-akzent-tief text-akzent;
   }
-  /* cyanfarbener Knopf auf cyanfarbenem Rahmen wäre kaum zu erkennen */
+  /* Lilafarbener Knopf auf lilafarbenem Rahmen wäre kaum zu erkennen */
   .knopf-haupt:focus-visible,
   html.tv .knopf-haupt:focus {
     outline-color: theme('colors.text');
@@ -73,17 +73,17 @@
   .eingabe {
     @apply min-h-[2.75rem] w-full rounded-2xl border border-linie bg-grund px-4 placeholder:text-leise;
   }
-  /* Die markierte Zeile ist komplett cyan, wie der Balken im Programmführer eines Receivers. */
+  /* Die markierte Zeile ist komplett lila, wie der Balken im Programmführer eines Receivers. */
   .balken:focus-visible,
   html.tv .balken:focus {
-    @apply bg-cyan text-grund;
+    @apply bg-akzent text-grund;
     outline-offset: -3px;
     outline-color: theme('colors.text');
   }
   /* Laufende Sendungen tragen ihre Senderfarbe als style, der Fokus muss trotzdem gewinnen. */
   .balken[data-laeuft]:focus-visible,
   html.tv .balken[data-laeuft]:focus {
-    background: theme('colors.cyan.DEFAULT') !important;
+    background: theme('colors.akzent.DEFAULT') !important;
     color: theme('colors.grund') !important;
   }
   .balken:focus-visible .balken-leise,
@@ -102,8 +102,217 @@
       repeating-linear-gradient(0deg, rgb(14 11 20 / 0.2) 0 1px, transparent 1px 4px);
     box-shadow: inset 0 0 1.5rem 0.25rem rgb(14 11 20 / 0.5);
   }
+  /* ---------- Bewegung: nur transform und opacity, das schafft auch der Fire TV Stick ---------- */
+  .rein {
+    animation: rein 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  @keyframes rein {
+    from {
+      opacity: 0;
+      transform: translateY(1.2rem);
+    }
+  }
+  .aufblenden {
+    animation: aufblenden 0.8s ease-out;
+  }
+  @keyframes aufblenden {
+    from {
+      opacity: 0;
+    }
+  }
+  .aufploppen {
+    animation: aufploppen 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  @keyframes aufploppen {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  .wandern {
+    animation: wandern 19s ease-in-out infinite alternate;
+  }
+  .wandern-gegen {
+    animation: wandern 24s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes wandern {
+    from {
+      transform: translate(-6%, -4%) scale(1);
+    }
+    to {
+      transform: translate(14%, 10%) scale(1.18);
+    }
+  }
+  .schweben {
+    animation: schweben 7s ease-in-out infinite alternate;
+  }
+  @keyframes schweben {
+    from {
+      transform: scale(1.06) translate(-2.5%, 1%);
+    }
+    to {
+      transform: scale(1.16) translate(3%, -2%);
+    }
+  }
+  .glanz {
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    animation: glanz 6s ease-in-out infinite;
+  }
+  @keyframes glanz {
+    0%,
+    55% {
+      transform: translateX(-120%);
+    }
+    85%,
+    100% {
+      transform: translateX(420%);
+    }
+  }
+  .bildlauf-band {
+    background: linear-gradient(transparent, rgb(255 255 255 / 0.1), transparent);
+    animation: bildlauf 6.5s linear infinite;
+  }
+  .bildlauf {
+    animation: bildlauf 4.5s linear infinite;
+  }
+  @keyframes bildlauf {
+    from {
+      transform: translateY(-110%);
+    }
+    to {
+      transform: translateY(520%);
+    }
+  }
+  .rauschen {
+    animation: rauschen 0.4s steps(1) infinite;
+  }
+  @keyframes rauschen {
+    0% {
+      transform: translate(0, 0);
+    }
+    25% {
+      transform: translate(-17%, 11%);
+    }
+    50% {
+      transform: translate(13%, -19%);
+    }
+    75% {
+      transform: translate(-9%, -7%);
+    }
+  }
+  .puls {
+    animation: puls 2.4s ease-in-out infinite;
+  }
+  @keyframes puls {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  .pegel {
+    animation: pegel 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes pegel {
+    from {
+      transform: scaleX(0.35);
+    }
+  }
+  .pegel-hoch {
+    transform-origin: bottom;
+    animation: pegel-hoch 0.7s ease-in-out infinite alternate;
+  }
+  @keyframes pegel-hoch {
+    from {
+      transform: scaleY(0.25);
+    }
+  }
+  .wackeln {
+    transform-origin: 49px 17px;
+    animation: wackeln 0.7s ease-out;
+  }
+  @keyframes wackeln {
+    20% {
+      transform: rotate(5deg);
+    }
+    45% {
+      transform: rotate(-4deg);
+    }
+    70% {
+      transform: rotate(2deg);
+    }
+  }
+  .schein {
+    background: radial-gradient(closest-side, rgb(203 130 255 / 0.4), transparent);
+    animation: puls 3.7s ease-in-out infinite;
+  }
+  .facette {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: facette 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  }
+  @keyframes facette {
+    from {
+      opacity: 0;
+      transform: translate(-40px, 30px) scale(0.6);
+    }
+  }
+  .vorspann {
+    animation: vorspann 1.7s ease-in forwards;
+  }
+  @keyframes vorspann {
+    0%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .rad-rein {
+    transform-origin: calc(100% + 1vh) 50%;
+    animation: rad-rein 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  }
+  @keyframes rad-rein {
+    from {
+      transform: rotate(var(--dreh, 0deg));
+    }
+  }
+  .wachsen {
+    transform-origin: left;
+    animation: wachsen 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  @keyframes wachsen {
+    from {
+      opacity: 0;
+      transform: scaleX(0.7);
+    }
+  }
+  /* Der Rahmen sitzt auf dem Logo, nicht um Logo und Name. */
+  .programmtaste:focus-visible,
+  html.tv .programmtaste:focus {
+    outline: none;
+  }
+  .programmtaste:focus-visible > :first-child,
+  html.tv .programmtaste:focus > :first-child {
+    outline: 0.25rem solid theme('colors.text');
+    outline-offset: 0.2rem;
+  }
+  .knopf,
+  .karte {
+    transition:
+      transform 0.18s ease-out,
+      background-color 0.18s;
+  }
+  .knopf:active {
+    transform: scale(0.95);
+  }
+  .karte:hover,
+  .karte:focus-visible,
+  html.tv .karte:focus {
+    z-index: 1;
+    transform: scale(1.07);
+  }
   .einschalten {
-    animation: einschalten 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: einschalten 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   @keyframes einschalten {
     0% {

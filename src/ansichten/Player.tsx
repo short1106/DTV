@@ -1,12 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Raumlicht } from '../komponenten/Bild';
-import { Zeichen } from '../komponenten/Marke';
-import { FavoritKnopf, SenderBadges, SenderLogo, useJetzt, useProgramm } from '../komponenten/SenderTeile';
+import { Kennung, Raumlicht, Rauschen } from '../komponenten/Bild';
+import { SenderLogo } from '../komponenten/SenderLogo';
+import { FavoritKnopf, SenderBadges, useJetzt, useProgramm } from '../komponenten/SenderTeile';
 import { Symbol, type SymbolName } from '../komponenten/Symbol';
 import { istNativ } from '../lib/nativ';
 import { zappe, zurueck } from '../lib/navigation';
 import { FEHLERTEXT, type FehlerArt, lohntRetry } from '../lib/netz';
 import { statusAusFehler } from '../lib/pruefung';
+import { useLogo } from '../lib/logos';
 import { fortschritt, nachbar, zappListe } from '../lib/programmplan';
 import { uhrzeit } from '../lib/text';
 import { embedInfo, hostVon, streamTyp } from '../lib/url';
@@ -177,9 +178,9 @@ function PlayerKnopf({ symbol, text, onClick, haupt }: { symbol: SymbolName; tex
       title={text}
       data-start={haupt || undefined}
       onClick={onClick}
-      className={`balken flex items-center justify-center rounded-full h-[3.25rem] w-[3.25rem] shrink-0 ${haupt ? 'bg-cyan text-grund' : 'bg-erhoben hover:bg-linie'}`}
+      className={`balken flex items-center justify-center rounded-full h-[3.25rem] w-[3.25rem] shrink-0 ${haupt ? 'bg-akzent text-grund' : 'bg-erhoben hover:bg-linie'}`}
     >
-      {symbol === 'play' ? <Zeichen einfarbig className="h-6 w-6" /> : <Symbol name={symbol} className="h-7 w-7" />}
+      <Symbol name={symbol} gefuellt={symbol === 'play'} className="h-7 w-7" />
     </button>
   );
 }
@@ -285,11 +286,16 @@ function Sendungsinfo({ sender }: { sender: Channel }) {
   const zeit = useJetzt();
   return (
     <div className="min-w-0">
-      <h1 className="line-clamp-2 break-words text-3xl font-extrabold leading-none md:text-4xl">{jetzt?.titel ?? sender.name}</h1>
-      <p className="mt-2 truncate text-leise">
-        {jetzt ? sender.name : sender.group.split(';').join(', ')}
-        {danach && `, danach ${danach.titel}`}
-      </p>
+      <div className="flex items-center gap-4">
+        <SenderLogo sender={sender} className="aufploppen h-14 w-20 rounded-xl md:h-16 md:w-24" />
+        <div className="min-w-0 flex-1">
+          <h1 className="line-clamp-2 break-words text-2xl font-extrabold leading-none md:text-4xl">{jetzt?.titel ?? sender.name}</h1>
+          <p className="mt-1.5 truncate text-leise">
+            {jetzt ? sender.name : sender.group.split(';').join(', ')}
+            {danach && `, danach ${danach.titel}`}
+          </p>
+        </div>
+      </div>
       {jetzt && (
         <div className="mt-3 flex items-center gap-3 font-medium tabular-nums">
           <span>{uhrzeit(jetzt.start)}</span>
@@ -303,14 +309,38 @@ function Sendungsinfo({ sender }: { sender: Channel }) {
   );
 }
 
+function RadKnopf({ sender, nr, abstand, winkel }: { sender: Channel; nr: number; abstand: number; winkel: number }) {
+  const hatLogo = useLogo(sender).stand !== null;
+  const an = abstand === 0;
+  // Oben und unten ist wenig Platz, da sagt das Logo mehr als ein abgeschnittener Name.
+  const nurLogo = hatLogo && Math.abs(abstand) === 2;
+  const x = Math.cos(winkel) * 51.7;
+  return (
+    <button
+      type="button"
+      data-sender={sender.id}
+      data-rad={an || undefined}
+      aria-current={an}
+      aria-label={sender.name}
+      onClick={() => !an && zappe(sender.id)}
+      className={`balken absolute flex h-[3rem] -translate-y-1/2 items-center gap-2 rounded-full px-4 font-bold [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-sm ${an ? 'bg-akzent text-grund' : 'hover:bg-erhoben'}`}
+      style={{ left: `calc(100% - ${x.toFixed(1)}vh)`, maxWidth: `min(44vh, calc(${x.toFixed(1)}vh - 4vw))`, top: `${(50 + Math.sin(winkel) * 51.7).toFixed(1)}%` }}
+    >
+      <span className="font-titel text-2xl font-extrabold tabular-nums">{String(nr).padStart(2, '0')}</span>
+      {hatLogo && <SenderLogo sender={sender} className={`${nurLogo ? 'h-9 w-16' : 'h-8 w-12'} rounded-lg`} />}
+      {!nurLogo && <span className="truncate">{sender.name}</span>}
+    </button>
+  );
+}
+
 /** Großes Rad am rechten Rand. Maße in vh, damit es auf jedem Bildschirm gleich weit hereinragt. */
-function Senderrad({ sender, liste }: { sender: Channel; liste: readonly Channel[] }) {
+function Senderrad({ sender, liste, dreh }: { sender: Channel; liste: readonly Channel[]; dreh: number }) {
   const mitte = liste.findIndex((s) => s.id === sender.id);
   if (liste.length < 2 || mitte < 0) return null;
   const weit = Math.min(2, Math.floor((liste.length - 1) / 2));
   const abstaende = liste.length === 2 ? [0, 1] : Array.from({ length: weit * 2 + 1 }, (_, i) => i - weit);
   return (
-    <div role="group" aria-label="Sender wählen" data-gruppe className="absolute inset-0">
+    <div role="group" aria-label="Sender wählen" data-gruppe className="rad-rein absolute inset-0" style={{ '--dreh': `${dreh * 24}deg` } as React.CSSProperties}>
       <span aria-hidden="true" className="absolute -right-[57vh] -top-[8vh] h-[116vh] w-[116vh] rounded-full bg-grund" />
       <svg
         viewBox="0 0 840 840"
@@ -320,26 +350,14 @@ function Senderrad({ sender, liste }: { sender: Channel; liste: readonly Channel
       >
         <circle cx="420" cy="420" r="398" fill="none" stroke="#5b3a8a" strokeWidth="20" strokeDasharray="4 37.67" strokeDashoffset="2" />
       </svg>
-      <span aria-hidden="true" className="absolute -right-[24vh] top-1/4 h-[50vh] w-[50vh] rounded-full bg-platte" />
+      <span aria-hidden="true" className="absolute -right-[24vh] top-[29vh] h-[42vh] w-[42vh] rounded-full bg-platte" />
       {abstaende.map((n) => {
         const s = nachbar(liste, sender.id, n);
         if (!s) return null;
         const winkel = (n * 24 * Math.PI) / 180;
         const nr = ((mitte + n + liste.length) % liste.length) + 1;
         return (
-          <button
-            key={s.id}
-            type="button"
-            data-sender={s.id}
-            data-rad={n === 0 || undefined}
-            aria-current={n === 0}
-            onClick={() => n !== 0 && zappe(s.id)}
-            className={`balken absolute flex h-[3rem] -translate-y-1/2 items-center gap-2 rounded-full px-4 font-bold [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-sm ${n === 0 ? 'bg-cyan text-grund' : 'hover:bg-erhoben'}`}
-            style={{ left: `calc(100% - ${(Math.cos(winkel) * 51.7).toFixed(1)}vh)`, maxWidth: `min(${Math.abs(n) === 1 ? 34 : 42}vh, calc(${(Math.cos(winkel) * 51.7).toFixed(1)}vh - 4vw))`, top: `${(50 + Math.sin(winkel) * 51.7).toFixed(1)}%` }}
-          >
-            <span className="font-titel text-2xl font-extrabold tabular-nums">{String(nr).padStart(2, '0')}</span>
-            <span className="truncate">{s.name}</span>
-          </button>
+          <RadKnopf key={s.id} sender={s} nr={nr} abstand={n} winkel={winkel} />
         );
       })}
     </div>
@@ -353,7 +371,7 @@ function Waehlscheibe({ sender, liste }: { sender: Channel; liste: readonly Chan
   const beginn = Math.floor(mitte / 12) * 12;
   const weiter = nachbar(liste, sender.id, 1);
   return (
-    <div role="group" aria-label="Sender wählen" className="relative h-[min(84vw,33vh)] w-[min(84vw,33vh)] shrink-0 rounded-full bg-platte text-grund">
+    <div role="group" aria-label="Sender wählen" className="relative h-[min(84vw,31vh)] w-[min(84vw,31vh)] shrink-0 rounded-full bg-platte text-grund">
       {liste.slice(beginn, beginn + 12).map((s, i) => {
         const winkel = (i * Math.PI) / 6;
         const an = s.id === sender.id;
@@ -366,7 +384,7 @@ function Waehlscheibe({ sender, liste }: { sender: Channel; liste: readonly Chan
             aria-current={an}
             aria-label={s.name}
             onClick={() => !an && zappe(s.id)}
-            className={`absolute flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-titel text-xl font-extrabold tabular-nums ${an ? 'bg-cyan' : ''}`}
+            className={`absolute flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-titel text-xl font-extrabold tabular-nums ${an ? 'bg-akzent' : ''}`}
             style={{ left: `${50 + Math.sin(winkel) * 40}%`, top: `${50 - Math.cos(winkel) * 40}%` }}
           >
             {beginn + i + 1}
@@ -380,7 +398,7 @@ function Waehlscheibe({ sender, liste }: { sender: Channel; liste: readonly Chan
         className="absolute inset-[21%] rounded-full bg-[#17101f]"
       >
         <span aria-hidden="true" className="absolute inset-0" style={{ transform: `rotate(${(mitte - beginn) * 30}deg)` }}>
-          <span className="absolute left-[47%] top-[7%] h-[24%] w-[6%] rounded-full bg-cyan" />
+          <span className="absolute left-[47%] top-[7%] h-[24%] w-[6%] rounded-full bg-akzent" />
         </span>
       </button>
     </div>
@@ -389,12 +407,14 @@ function Waehlscheibe({ sender, liste }: { sender: Channel; liste: readonly Chan
 
 interface VideoProps {
   sender: Channel;
+  /** Richtung des letzten Umschaltens: 1 vor, -1 zurück, 0 frisch geöffnet */
+  dreh: number;
   liste: readonly Channel[];
   video: React.RefObject<HTMLVideoElement>;
   vollbild: { an: boolean; schalte: () => void };
 }
 
-function VideoPlayer({ sender, liste, video, vollbild }: VideoProps) {
+function VideoPlayer({ sender, dreh, liste, video, vollbild }: VideoProps) {
   const { phase, starte, wechsle, ueberProxy } = useStream(sender, video);
   const hochkant = useHochkant() && !vollbild.an;
   const [stumm, setStumm] = useState(false);
@@ -446,6 +466,8 @@ function VideoPlayer({ sender, liste, video, vollbild }: VideoProps) {
     return () => removeEventListener('keydown', taste, true);
   }, [overlay, schalteTon, vollbild.schalte, wechsle, zeige]);
 
+  // Bis das erste Bild da ist, steht die Senderkennung auf dem Schirm; ohne Empfang rauscht es.
+  const [hatBild, setHatBild] = useState(false);
   const an = phase.art === 'spielt' || phase.art === 'laedt';
   const knoepfe = (
     <>
@@ -464,7 +486,7 @@ function VideoPlayer({ sender, liste, video, vollbild }: VideoProps) {
   );
   const laden = phase.art === 'laedt' && (
     <p role="status" className="flex items-center gap-3 rounded-full bg-flaeche px-5 py-3 font-semibold">
-      <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-[3px] border-linie border-t-cyan" />
+      <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-[3px] border-linie border-t-akzent" />
       {ueberProxy ? 'Lädt über Proxy …' : 'Sender wird geladen …'}
     </p>
   );
@@ -484,9 +506,19 @@ function VideoPlayer({ sender, liste, video, vollbild }: VideoProps) {
             playsInline
             className="h-full w-full object-contain"
             aria-label={sender.name}
+            onPlaying={() => setHatBild(true)}
             onVolumeChange={(e) => setStumm(e.currentTarget.muted)}
             onDoubleClick={vollbild.schalte}
           />
+          {phase.art === 'fehler' ? (
+            <Rauschen className="opacity-20" />
+          ) : (
+            !hatBild && (
+              <span aria-hidden="true" className="absolute inset-0 text-[0.8vw]">
+                <Kennung sender={sender} />
+              </span>
+            )
+          )}
           {hochkant && laden && <div className="absolute">{laden}</div>}
         </div>
       </div>
@@ -515,13 +547,13 @@ function VideoPlayer({ sender, liste, video, vollbild }: VideoProps) {
             </div>
             {laden}
             {fehler || (
-              <section aria-label="Wiedergabe" className="flex w-[52vw] max-w-[44rem] flex-col gap-4 rounded-[2rem] bg-grund p-5 md:p-7">
+              <section aria-label="Wiedergabe" className="rein flex w-[52vw] max-w-[44rem] flex-col gap-4 rounded-[2rem] bg-grund p-5 md:p-7">
                 <Sendungsinfo sender={sender} />
                 <div className="flex items-center gap-3">{knoepfe}</div>
               </section>
             )}
           </div>
-          <Senderrad sender={sender} liste={liste} />
+          <Senderrad sender={sender} liste={liste} dreh={dreh} />
         </div>
       )}
     </div>
@@ -551,6 +583,14 @@ export function Player({ sender }: { sender: Channel }) {
     [alle, favoriten, sender],
   );
 
+  // Merkt sich den Vorgänger, damit sich das Rad in die richtige Richtung weiterdreht.
+  const [weg, setWeg] = useState({ id: sender.id, dreh: 0 });
+  if (weg.id !== sender.id) {
+    const [von, nach] = [weg.id, sender.id].map((id) => liste.findIndex((s) => s.id === id)) as [number, number];
+    const schritt = von < 0 || nach < 0 ? 0 : nach - von;
+    setWeg({ id: sender.id, dreh: Math.abs(schritt) > liste.length / 2 ? -Math.sign(schritt) : Math.sign(schritt) });
+  }
+
   const gezappt = useRef(false);
   useEffect(() => {
     // Nach dem Umschalten bleibt der Fokus am Rad, sonst liegt er auf der Wiedergabe.
@@ -575,7 +615,7 @@ export function Player({ sender }: { sender: Channel }) {
   // Der Rahmen überlebt das Umschalten, damit Vollbild an bleibt.
   return (
     <div ref={rahmen} data-ebene="player" data-sender={sender.id} className="fixed inset-0 z-10 bg-grund">
-      <Inhalt key={sender.id} sender={sender} liste={liste} video={video} vollbild={vollbild} />
+      <Inhalt key={sender.id} sender={sender} dreh={weg.dreh} liste={liste} video={video} vollbild={vollbild} />
     </div>
   );
 }

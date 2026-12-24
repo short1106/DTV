@@ -10,7 +10,7 @@ import { Sender } from './ansichten/Sender';
 import { Start } from './ansichten/Start';
 import { Suche } from './ansichten/Suche';
 import { KontextMenue } from './komponenten/KontextMenue';
-import { Wortmarke } from './komponenten/Marke';
+import { Vorspann, Wortmarke } from './komponenten/Marke';
 import { useJetzt } from './komponenten/SenderTeile';
 import { Symbol } from './komponenten/Symbol';
 import { type Ansicht, geheZu, useRoute, zurueck } from './lib/navigation';
@@ -201,8 +201,8 @@ export function App() {
   if (stufe === 'laden') {
     return (
       <main className="hoehe flex items-center justify-center" aria-busy="true">
-        <h1 className="einschalten">
-          <Wortmarke className="text-5xl md:text-7xl" />
+        <h1>
+          <Wortmarke lebendig className="text-5xl md:text-7xl" />
         </h1>
       </main>
     );
@@ -213,6 +213,7 @@ export function App() {
   const Inhalt = { start: Start, sender: Sender, programm: Programm, suche: Suche, quellen: Quellen, konto: Konto, einstellungen: Einstellungen }[basis];
   return (
     <>
+      <Vorspann />
       <div
         className={`rand-sicher hoehe relative isolate flex flex-col gap-3 md:gap-5 ${imPlayer ? 'invisible' : ''}`}
         onFocus={(e) => {
@@ -221,14 +222,16 @@ export function App() {
       >
         <Kopfzeile aktiv={basis} />
         <main className="min-h-0 min-w-0 flex-1">
-          <Inhalt />
+          <div key={basis} className="aufblenden h-full">
+            <Inhalt />
+          </div>
         </main>
         <Fussleiste aktiv={basis} />
       </div>
       {spielt && <Player sender={spielt} />}
       {menue && <KontextMenue senderId={menue.senderId} schliessen={schliesse} />}
       <div role="status" className="rand-sicher pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center max-md:mb-16">
-        {meldung && <p className="rounded-full bg-text px-6 py-3 font-semibold text-grund">{meldung.text}</p>}
+        {meldung && <p className="rein rounded-full bg-text px-6 py-3 font-semibold text-grund">{meldung.text}</p>}
       </div>
     </>
   );
