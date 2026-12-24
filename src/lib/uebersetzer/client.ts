@@ -1,14 +1,12 @@
-import type { UebersetzerModus } from '../../types';
-
-type FortschrittFn = (was: string, prozent: number) => void;
+type FortschrittFn = (prozent: number) => void;
 
 interface Wartend {
   ok: (text: string) => void;
   fehler: (e: Error) => void;
 }
 
-/** Steuert den Übersetzer-Worker: Modelle laden, Text übersetzen, Ton transkribieren. */
-export class Uebersetzer {
+/** Steuert den Whisper-Worker für die Live-Spracherkennung (Ton → englischer Text). */
+export class Erkenner {
   private worker: Worker;
   private naechste = 1;
   private warten = new Map<number, Wartend>();
@@ -24,18 +22,10 @@ export class Uebersetzer {
     this.fortschrittFn = fn;
   }
 
-  vorladen(modus: Exclude<UebersetzerModus, 'aus'>, mitUebersetzer: boolean): Promise<void> {
+  vorladen(): Promise<void> {
     return new Promise((ok, fehler) => {
       this.warmlauf = { ok: () => ok(), fehler };
-      this.worker.postMessage({ typ: 'warmlauf', modus, mitUebersetzer });
-    });
-  }
-
-  uebersetze(text: string, von: string, nach: string): Promise<string> {
-    const id = this.naechste++;
-    return new Promise((ok, fehler) => {
-      this.warten.set(id, { ok, fehler });
-      this.worker.postMessage({ typ: 'uebersetze', id, text, von, nach });
+      this.worker.postMessage({ typ: 'warmlauf' });
     });
   }
 
@@ -57,9 +47,9 @@ export class Uebersetzer {
 
   private empfange(roh: unknown): void {
     if (typeof roh !== 'object' || !roh || !('typ' in roh)) return;
-    const d = roh as { typ: string; id?: number; text?: string; was?: string; prozent?: number };
-    if (d.typ === 'fortschritt' && d.was) {
-      this.fortschrittFn?.(d.was, d.prozent ?? 0);
+    const d = roh as { typ: string; id?: number; text?: string; prozent?: number };
+    if (d.typ === 'fortschritt') {
+      this.fortschrittFn?.(d.prozent ?? 0);
     } else if (d.typ === 'bereit') {
       this.warmlauf?.ok('');
       this.warmlauf = null;
@@ -67,7 +57,7 @@ export class Uebersetzer {
       this.warten.get(d.id)?.ok(d.text ?? '');
       this.warten.delete(d.id);
     } else if (d.typ === 'fehler') {
-      const e = new Error(d.text ?? 'Übersetzer-Fehler');
+      const e = new Error(d.text ?? 'Spracherkennung-Fehler');
       if (d.id !== undefined) {
         this.warten.get(d.id)?.fehler(e);
         this.warten.delete(d.id);

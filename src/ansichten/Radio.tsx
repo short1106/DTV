@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SenderLogo } from '../komponenten/SenderLogo';
 import { Symbol } from '../komponenten/Symbol';
 import { geheZu } from '../lib/navigation';
@@ -43,6 +43,21 @@ function RadioKachel({ sender, an, nr, onClick }: { sender: Channel; an: boolean
         <span className={`block truncate text-xs ${an ? 'text-grund/70' : 'text-leise'}`}>{sender.group.split(';')[0] || 'Radio'}</span>
       </span>
       {an && <Pegel an />}
+    </button>
+  );
+}
+
+/** Bakelit-Drehknopf im alten Radio-Stil. */
+function Drehknopf({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="grid h-14 w-14 place-items-center rounded-full text-amber-100 ring-2 ring-black/50 transition-transform active:scale-95"
+      style={{ background: 'radial-gradient(circle at 35% 30%, #4a4a4a, #161616 65%)', boxShadow: '0 3px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.15)' }}
+    >
+      {children}
     </button>
   );
 }
@@ -153,54 +168,77 @@ export function Radio() {
 
   const laeuft = phase.art === 'spielt';
   const an = phase.art === 'spielt' || phase.art === 'laedt';
+  const idx = Math.max(0, liste.findIndex((s) => s.id === aktiv?.id));
+  const pos = liste.length > 1 ? (idx / (liste.length - 1)) * 100 : 50;
   return (
     <div className="flex h-full flex-col gap-4 md:flex-row md:gap-6">
       <video ref={video} playsInline className="pointer-events-none absolute h-px w-px opacity-0" aria-hidden="true" onVolumeChange={(e) => setStumm(e.currentTarget.muted)} />
 
-      {/* Der süße Radio-Apparat */}
-      <section data-gruppe aria-label="Wiedergabe" className="flex shrink-0 flex-col items-center gap-5 rounded-[2rem] bg-flaeche p-6 md:w-[22rem]">
-        <div className="relative grid aspect-square w-full max-w-[16rem] place-items-center">
-          <span aria-hidden="true" className={`absolute inset-0 rounded-full bg-gradient-to-br from-akzent/40 to-transparent blur-xl transition-opacity ${laeuft ? 'opacity-100' : 'opacity-30'}`} />
-          <span aria-hidden="true" className="absolute inset-0 rounded-full bg-platte shadow-inner" />
-          <span
-            aria-hidden="true"
-            className={`absolute inset-[6%] rounded-full border-[6px] border-grund/60 ${laeuft ? 'animate-spin' : ''}`}
-            style={{ animationDuration: '8s', background: 'repeating-radial-gradient(circle at center, #1b1324 0 6px, #241831 6px 12px)' }}
-          />
-          <span className="relative grid h-[42%] w-[42%] place-items-center overflow-hidden rounded-full bg-grund ring-4 ring-akzent/50">
-            {aktiv && <SenderLogo sender={aktiv} rand="18%" className="h-full w-full" />}
-          </span>
+      {/* Altes Radio aus Holz */}
+      <section data-gruppe aria-label="Wiedergabe" className="shrink-0 md:w-[25rem]">
+        <div className="rounded-[1.7rem] p-4 shadow-[0_18px_45px_rgba(0,0,0,0.55)] ring-1 ring-black/40" style={{ background: 'linear-gradient(165deg,#8a5a2c 0%,#5c3718 55%,#3e2410 100%)' }}>
+          <div className="rounded-[1.3rem] p-4" style={{ background: 'linear-gradient(160deg,#6b4423,#45290f)', boxShadow: 'inset 0 1px 0 rgba(255,220,170,.25), inset 0 0 30px rgba(0,0,0,.45)' }}>
+            <p className="mb-3 text-center font-titel text-xs font-extrabold tracking-[0.35em] text-amber-200/80">DULIDAN · UKW</p>
+            <div className="flex gap-3">
+              {/* Lautsprechergitter mit magischem Auge */}
+              <div
+                aria-hidden="true"
+                className="relative h-[8.5rem] w-[7rem] shrink-0 overflow-hidden rounded-xl ring-1 ring-black/40"
+                style={{ background: '#caa36e', backgroundImage: 'radial-gradient(circle, rgba(60,35,10,.65) 1.3px, transparent 1.8px)', backgroundSize: '9px 9px' }}
+              >
+                <span
+                  className={`absolute bottom-2 left-1/2 h-5 w-5 -translate-x-1/2 rounded-full ${laeuft ? 'animate-pulse' : ''}`}
+                  style={{ background: laeuft ? 'radial-gradient(circle,#9dff6a,#1c5a12)' : 'radial-gradient(circle,#2f4a28,#132110)', boxShadow: laeuft ? '0 0 10px #7dff4a' : 'none' }}
+                />
+              </div>
+              {/* Beleuchtete Skala */}
+              <div className="relative flex-1 overflow-hidden rounded-xl p-3 ring-1 ring-black/50" style={{ background: 'linear-gradient(180deg,#223018,#16210f)', boxShadow: 'inset 0 0 24px rgba(0,0,0,.6)' }}>
+                <h1 className="truncate font-titel text-xl font-extrabold text-amber-100" style={{ textShadow: '0 0 8px rgba(190,255,120,.5)' }}>
+                  {aktiv?.name ?? 'Radio'}
+                </h1>
+                <p className="mt-0.5 truncate text-xs text-amber-200/60">
+                  {phase.art === 'laedt' ? 'verbindet …' : phase.art === 'fehler' ? FEHLERTEXT[phase.grund].titel : aktiv?.group.split(';')[0] || 'Radio'}
+                </p>
+                <div className="relative mt-5 h-8">
+                  <div className="absolute inset-x-0 top-3 h-px bg-amber-200/30" />
+                  {Array.from({ length: 21 }).map((_, i) => (
+                    <span key={i} className="absolute top-1 w-px bg-amber-200/40" style={{ left: `${(i / 20) * 100}%`, height: i % 5 === 0 ? '14px' : '7px' }} />
+                  ))}
+                  <span className="absolute -top-1 h-11 w-[3px] -translate-x-1/2 rounded-full bg-red-500 transition-all duration-500" style={{ left: `${pos}%`, boxShadow: '0 0 8px rgba(255,60,60,.85)' }} />
+                </div>
+                <div className="mt-1 flex justify-between text-[0.6rem] text-amber-200/40">
+                  <span>88</span>
+                  <span>98</span>
+                  <span>108 MHz</span>
+                </div>
+              </div>
+            </div>
+            {/* Drehknöpfe */}
+            <div className="mt-4 flex items-center justify-center gap-4">
+              <Drehknopf label="Voriger Sender" onClick={() => umschalten(-1)}>
+                <Symbol name="zurueck" className="h-5 w-5" />
+              </Drehknopf>
+              <button
+                type="button"
+                data-start
+                aria-label={an ? 'Pause' : 'Abspielen'}
+                onClick={spielePause}
+                className="grid h-[4.2rem] w-[4.2rem] place-items-center rounded-full text-[#4a2a10] ring-2 ring-black/50 transition-transform active:scale-95"
+                style={{ background: 'radial-gradient(circle at 35% 30%, #ffd98a, #c98a2e 60%, #7a4f16)' }}
+              >
+                <Symbol name={an ? 'pause' : 'play'} gefuellt={!an} className="h-8 w-8" />
+              </button>
+              <Drehknopf label="Nächster Sender" onClick={() => umschalten(1)}>
+                <span className="rotate-180">
+                  <Symbol name="zurueck" className="h-5 w-5" />
+                </span>
+              </Drehknopf>
+              <Drehknopf label={stumm ? 'Ton an' : 'Stumm'} onClick={schalteTon}>
+                <Symbol name={stumm ? 'stumm' : 'ton'} className="h-5 w-5" />
+              </Drehknopf>
+            </div>
+          </div>
         </div>
-
-        <div className="min-h-0 text-center">
-          <h1 className="line-clamp-2 text-2xl font-extrabold leading-tight">{aktiv?.name ?? 'Radio'}</h1>
-          <p className="mt-1 flex items-center justify-center gap-2 text-sm text-leise">
-            <Pegel an={laeuft} />
-            {phase.art === 'laedt' ? 'verbindet …' : phase.art === 'fehler' ? FEHLERTEXT[phase.grund].titel : (aktiv?.group.split(';')[0] || 'Radio')}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button type="button" aria-label="Voriger Sender" onClick={() => umschalten(-1)} className="balken grid h-14 w-14 place-items-center rounded-full bg-erhoben hover:bg-linie">
-            <Symbol name="zurueck" className="h-6 w-6" />
-          </button>
-          <button
-            type="button"
-            data-start
-            aria-label={an ? 'Pause' : 'Abspielen'}
-            onClick={spielePause}
-            className="balken grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-akzent text-grund shadow-lg"
-          >
-            <Symbol name={an ? 'pause' : 'play'} gefuellt={!an} className="h-9 w-9" />
-          </button>
-          <button type="button" aria-label="Nächster Sender" onClick={() => umschalten(1)} className="balken grid h-14 w-14 rotate-180 place-items-center rounded-full bg-erhoben hover:bg-linie">
-            <Symbol name="zurueck" className="h-6 w-6" />
-          </button>
-        </div>
-        <button type="button" onClick={schalteTon} className="balken flex items-center gap-2 rounded-full bg-erhoben px-4 py-2 text-sm font-semibold hover:bg-linie">
-          <Symbol name={stumm ? 'stumm' : 'ton'} className="h-5 w-5" />
-          {stumm ? 'Ton an' : 'Stumm'}
-        </button>
       </section>
 
       {/* Senderliste zum Durchschalten */}

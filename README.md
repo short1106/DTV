@@ -155,24 +155,24 @@ Position alle 10 Sekunden.
 
 ### Auto-Übersetzer (Beta)
 
-Im VOD-Player gibt es den Knopf **Übersetzen** mit einer umschaltbaren
-Zielsprache (Deutsch, Englisch, Türkisch, Arabisch, Französisch u. a.). Zwei
-Modi, beide rechnen **komplett auf dem Gerät** – es werden keine Daten an eigene
-Server gesendet:
+Im VOD-Player **und** im Fernseh-Player gibt es den Knopf **Übersetzen** mit
+einer umschaltbaren Zielsprache (Deutsch, Englisch, Türkisch, Arabisch,
+Französisch u. a.). Zwei Modi:
 
-- **Untertitel übersetzen:** nutzt die Untertitelspur des Films (sofern
-  vorhanden) und übersetzt den Text in die Zielsprache.
-- **Live mithören (Beta):** die App hört die Tonspur selbst ab, erkennt die
-  Sprache (Whisper) und zeigt eine übersetzte Zeile. Beim ersten Einschalten
-  wird einmalig ein Modell geladen (~100–300 MB, danach zwischengespeichert).
+- **Untertitel übersetzen:** nutzt die Untertitelspur (sofern vorhanden) und
+  übersetzt den Text **kostenlos online** (freier Dienst, kein Schlüssel, kein
+  Download). Leichtgewichtig und läuft auch auf dem Fire TV.
+- **Live mithören (Beta):** die App hört die Tonspur selbst ab und erkennt sie
+  **on-device** mit Whisper; der erkannte Text wird dann ebenfalls kostenlos
+  online übersetzt. Beim ersten Einschalten lädt einmalig ein kleines
+  Spracherkennungs-Modell (quantisiert, q8), danach zwischengespeichert.
 
-Hinweise: Der Live-Modus braucht den **Stream-Proxy** – nur darüber ist die
-Tonspur CORS-sauber lesbar (ohne Proxy kommt bei manchen Streams keine Tonspur
-an). Die Erkennung läuft mit einigen Sekunden Verzögerung und ist auf starken
-Geräten (PC, aktuelles Handy) am flüssigsten; auf einem Fire-TV-Stick ist der
-Live-Modus wegen der Rechenlast grenzwertig – dort ist „Untertitel übersetzen"
-die bessere Wahl. Die Modelle lädt der Browser bei Bedarf von einem öffentlichen
-CDN.
+Hinweise: Beim Übersetzen wird nur der jeweilige Text bzw. die erkannte Sprache
+an den freien Übersetzungsdienst gesendet. Der Live-Modus braucht bei manchen
+Sendern den **Stream-Proxy** – nur darüber ist die Tonspur CORS-sauber lesbar.
+Die Live-Erkennung läuft mit einigen Sekunden Verzögerung und ist auf starken
+Geräten (PC, aktuelles Handy) am flüssigsten; auf einem Fire-TV-Stick ist
+„Untertitel übersetzen" die bessere Wahl.
 
 ## Amazon Fire TV Stick (APK)
 

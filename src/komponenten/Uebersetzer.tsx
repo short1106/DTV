@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Erfassung, erfasseFilmTon, istStille } from '../lib/uebersetzer/audio';
-import { Uebersetzer as Motor } from '../lib/uebersetzer/client';
-import { nllbVon, SPRACHEN, spracheVon } from '../lib/uebersetzer/sprachen';
+import { Erkenner } from '../lib/uebersetzer/client';
+import { uebersetzeOnline } from '../lib/uebersetzer/online';
+import { SPRACHEN } from '../lib/uebersetzer/sprachen';
 import type { UebersetzerModus } from '../types';
 
 export interface UebersetzerStand {
@@ -12,7 +13,21 @@ export interface UebersetzerStand {
 
 const FENSTER_SEK = 6;
 
-/** Bindet den Auto-Übersetzer an ein <video>: Untertitelspuren oder Live-Ton, jeweils übersetzt. */
+function cueText(spur: TextTrack): string {
+  const cues = spur.activeCues;
+  if (!cues || !cues.length) return '';
+  return Array.from(cues)
+    .map((c) => ('text' in c ? String((c as VTTCue).text) : ''))
+    .join(' ')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
+
+/**
+ * Bindet den Auto-Übersetzer an ein <video>.
+ * - Untertitel-Modus: übersetzt die vorhandene Untertitelspur kostenlos online (kein Modell).
+ * - Live-Modus: hört den Ton mit, erkennt ihn on-device (Whisper) und übersetzt den Text online.
+ */
 export function useUebersetzer(video: HTMLVideoElement | null, modus: UebersetzerModus, sprache: string): UebersetzerStand {
   const [status, setStatus] = useState<UebersetzerStand['status']>('aus');
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -28,110 +43,105 @@ export function useUebersetzer(video: HTMLVideoElement | null, modus: Uebersetze
       return;
     }
     let lebt = true;
-    let erfassung: Erfassung | null = null;
-    let spur: TextTrack | null = null;
-    let beiCue: (() => void) | null = null;
-    const motor = new Motor();
-    const zielNllb = (): string => spracheVon(spracheRef.current).nllb;
 
+    if (modus === 'untertitel') {
+      setStatus('bereit');
+      setMeldung(null);
+      const spuren = Array.from(video.textTracks);
+      const spur = spuren.find((t) => t.kind === 'subtitles' || t.kind === 'captions') ?? spuren[0] ?? null;
+      if (!spur) {
+        setMeldung('Dieser Titel hat keine Untertitelspur – nutze „Live mithören".');
+        return () => {
+          lebt = false;
+        };
+      }
+      spur.mode = 'hidden'; // Cues kommen, der Browser zeigt sie nicht – wir zeigen die Übersetzung.
+      const cache = new Map<string, string>();
+      let letzte = '';
+      const beiCue = (): void => {
+        const text = cueText(spur);
+        if (!text) {
+          setUntertitel(null);
+          return;
+        }
+        letzte = text;
+        const fertig = cache.get(text);
+        if (fertig !== undefined) {
+          setUntertitel(fertig);
+          return;
+        }
+        setUntertitel(text); // Original sofort, Übersetzung folgt.
+        void uebersetzeOnline(text, spracheRef.current)
+          .then((u) => {
+            cache.set(text, u);
+            if (lebt && letzte === text) setUntertitel(u);
+          })
+          .catch(() => undefined);
+      };
+      spur.addEventListener('cuechange', beiCue);
+      return () => {
+        lebt = false;
+        spur.removeEventListener('cuechange', beiCue);
+        spur.mode = 'disabled';
+        setUntertitel(null);
+      };
+    }
+
+    // Live-Modus
+    let erfassung: Erfassung | null = null;
+    let beschaeftigt = false;
+    let stilleGemeldet = false;
+    const erkenner = new Erkenner();
     setStatus('laedt');
-    setMeldung('Modell wird geladen …');
-    motor.beiFortschritt((was, p) => lebt && setMeldung(`${was}: ${p}%`));
+    setMeldung('Spracherkennung wird geladen …');
+    erkenner.beiFortschritt((p) => lebt && setMeldung(`Spracherkennung: ${p}%`));
 
     const uebersetzePivot = async (englisch: string): Promise<string> => {
-      const ziel = zielNllb();
-      if (ziel === 'eng_Latn' || !englisch) return englisch;
-      return motor.uebersetze(englisch, 'eng_Latn', ziel);
+      const ziel = spracheRef.current;
+      if (ziel === 'en' || !englisch) return englisch;
+      return uebersetzeOnline(englisch, ziel, 'en');
     };
 
-    void motor
-      .vorladen(modus, modus === 'untertitel' || spracheRef.current !== 'en')
+    void erkenner
+      .vorladen()
       .then(() => {
-        if (!lebt) return;
+        if (!lebt || !video) return;
         setStatus('bereit');
         setMeldung(null);
-        if (modus === 'live') starteLive();
-        else starteUntertitel();
+        erfassung = erfasseFilmTon(video, FENSTER_SEK, (pcm) => {
+          if (!lebt || beschaeftigt) return;
+          if (istStille(pcm)) {
+            if (!stilleGemeldet) {
+              stilleGemeldet = true;
+              setMeldung('Kein Ton lesbar – Live-Übersetzung braucht den Stream-Proxy (CORS).');
+            }
+            return;
+          }
+          stilleGemeldet = false;
+          beschaeftigt = true;
+          void erkenner
+            .transkribiere(pcm)
+            .then((englisch) => (englisch.trim() ? uebersetzePivot(englisch.trim()) : ''))
+            .then((text) => {
+              if (lebt && text) setUntertitel(text);
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              beschaeftigt = false;
+            });
+        });
       })
       .catch((e: unknown) => {
         if (lebt) {
           setStatus('fehler');
-          setMeldung(e instanceof Error ? e.message : 'Übersetzer konnte nicht starten.');
+          setMeldung(e instanceof Error ? e.message : 'Spracherkennung konnte nicht starten.');
         }
       });
-
-    function starteLive(): void {
-      if (!video) return;
-      let beschaeftigt = false;
-      let stilleGemeldet = false;
-      erfassung = erfasseFilmTon(video, FENSTER_SEK, (pcm) => {
-        if (!lebt || beschaeftigt) return;
-        if (istStille(pcm)) {
-          if (!stilleGemeldet) {
-            stilleGemeldet = true;
-            setMeldung('Kein Ton lesbar – Live-Übersetzung braucht den Stream-Proxy (CORS).');
-          }
-          return;
-        }
-        stilleGemeldet = false;
-        beschaeftigt = true;
-        void motor
-          .transkribiere(pcm)
-          .then((englisch) => (englisch.trim() ? uebersetzePivot(englisch.trim()) : ''))
-          .then((text) => {
-            if (lebt && text) setUntertitel(text);
-          })
-          .catch(() => undefined)
-          .finally(() => {
-            beschaeftigt = false;
-          });
-      });
-    }
-
-    function starteUntertitel(): void {
-      if (!video) return;
-      const spuren = Array.from(video.textTracks);
-      spur = spuren.find((t) => t.kind === 'subtitles' || t.kind === 'captions') ?? spuren[0] ?? null;
-      if (!spur) {
-        setMeldung('Dieser Titel hat keine Untertitelspur. Nutze den Live-Modus.');
-        return;
-      }
-      spur.mode = 'hidden'; // Cues kommen, der Browser zeigt sie aber nicht – wir zeigen die Übersetzung.
-      const quelleNllb = spur.language ? nllbVon(SPRACHEN.find((s) => s.code === spur?.language?.slice(0, 2))?.whisper ?? '') : 'eng_Latn';
-      const aktuell = spur;
-      beiCue = () => {
-        const cues = aktuell.activeCues;
-        if (!cues || !cues.length) {
-          setUntertitel(null);
-          return;
-        }
-        const text = Array.from(cues)
-          .map((c) => ('text' in c ? String((c as VTTCue).text) : ''))
-          .join(' ')
-          .replace(/<[^>]+>/g, '')
-          .trim();
-        if (!text) return;
-        const ziel = zielNllb();
-        if (quelleNllb === ziel) {
-          setUntertitel(text);
-          return;
-        }
-        void motor
-          .uebersetze(text, quelleNllb, ziel)
-          .then((u) => lebt && setUntertitel(u))
-          .catch(() => lebt && setUntertitel(text));
-      };
-      aktuell.addEventListener('cuechange', beiCue);
-    }
 
     return () => {
       lebt = false;
       erfassung?.stoppe();
-      if (spur && beiCue) {
-        spur.removeEventListener('cuechange', beiCue);
-        spur.mode = 'disabled';
-      }
-      motor.schliesse();
+      erkenner.schliesse();
       setUntertitel(null);
     };
   }, [video, modus]);
@@ -205,9 +215,10 @@ export function UebersetzerPanel({
         </select>
       </label>
       {modus === 'live' && !proxyDa && <p className="mt-2 text-xs text-leise">Live braucht bei manchen Sendern den Stream-Proxy (Einstellungen), sonst ist die Tonspur nicht lesbar.</p>}
-      {modus !== 'aus' && (
+      {modus === 'untertitel' && <p className="mt-2 text-xs text-leise">Übersetzt die Untertitelspur kostenlos online – kein Download.</p>}
+      {modus === 'live' && (
         <p className="mt-2 text-xs text-leise">
-          {status === 'laedt' ? (meldung ?? 'Modell wird geladen …') : status === 'fehler' ? (meldung ?? 'Fehler') : 'Läuft auf dem Gerät. Erster Start lädt ein Modell (~100–300 MB).'}
+          {status === 'laedt' ? (meldung ?? 'Spracherkennung wird geladen …') : status === 'fehler' ? (meldung ?? 'Fehler') : 'Hört on-device mit (kleines Modell beim ersten Mal), Übersetzung kostenlos online.'}
         </p>
       )}
     </div>
