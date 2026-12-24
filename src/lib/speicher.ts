@@ -1,0 +1,61 @@
+import { createStore, del, get, set } from 'idb-keyval';
+import type { Channel, FavoritEintrag, PlaylistSource, Pruefergebnis, Settings, VerlaufEintrag } from '../types';
+import type { EpgStand } from './epg';
+
+const quellen = createStore('dulidan-quellen', 'quellen');
+const sender = createStore('dulidan-sender', 'sender');
+const pruefungen = createStore('dulidan-pruefungen', 'pruefungen');
+const favoriten = createStore('dulidan-favoriten', 'favoriten');
+const verlauf = createStore('dulidan-verlauf', 'verlauf');
+const epg = createStore('dulidan-epg', 'epg');
+const ALLE = 'alle';
+
+export const speicher = {
+  ladeQuellen: () => get<PlaylistSource[]>(ALLE, quellen),
+  sichereQuellen: (w: PlaylistSource[]) => set(ALLE, w, quellen),
+  ladeSender: (quelleId: string) => get<Channel[]>(quelleId, sender),
+  sichereSender: (quelleId: string, w: Channel[]) => set(quelleId, w, sender),
+  loescheSender: (quelleId: string) => del(quelleId, sender),
+  ladePruefungen: () => get<Map<string, Pruefergebnis>>(ALLE, pruefungen),
+  sicherePruefungen: (w: Map<string, Pruefergebnis>) => set(ALLE, w, pruefungen),
+  ladeFavoriten: () => get<FavoritEintrag[]>(ALLE, favoriten),
+  sichereFavoriten: (w: FavoritEintrag[]) => set(ALLE, w, favoriten),
+  ladeVerlauf: () => get<VerlaufEintrag[]>(ALLE, verlauf),
+  sichereVerlauf: (w: VerlaufEintrag[]) => set(ALLE, w, verlauf),
+  ladeEpg: () => get<EpgStand>(ALLE, epg),
+  sichereEpg: (w: EpgStand) => set(ALLE, w, epg),
+  loescheEpg: () => del(ALLE, epg),
+};
+
+const EINSTELLUNGEN = 'dulidan-tv:einstellungen';
+
+export const STANDARD: Settings = {
+  proxyAktiv: false,
+  proxyUrl: '',
+  epgUrl: '',
+  tvModus: 'auto',
+  autoplay: true,
+  bevorzugteQualitaet: 'auto',
+  toteAusblenden: true,
+  autoPruefung: true,
+  sichtbarkeit: 'online',
+  hinweisGelesen: false,
+  onboardingFertig: false,
+};
+
+export function ladeEinstellungen(): Settings {
+  try {
+    const roh: unknown = JSON.parse(localStorage.getItem(EINSTELLUNGEN) ?? '{}');
+    return { ...STANDARD, ...(typeof roh === 'object' ? roh : null) };
+  } catch {
+    return STANDARD;
+  }
+}
+
+export function sichereEinstellungen(w: Settings): void {
+  try {
+    localStorage.setItem(EINSTELLUNGEN, JSON.stringify(w));
+  } catch {
+    // Privater Modus ohne Speicher: Einstellungen gelten dann nur bis zum Schließen.
+  }
+}

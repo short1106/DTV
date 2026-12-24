@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-grund text-text;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Fire TV meldet 960 CSS-Pixel, ein Monitor mit ?tv=1 oft 1920. Beides soll vom Sofa aus gleich groß wirken. */
+  html.tv {
+    font-size: clamp(16px, 1.95vw, 60px);
+  }
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus {
+    outline: none;
+  }
+  :focus-visible,
+  html.tv :focus {
+    outline: 3px solid theme('colors.cyan.DEFAULT');
+    outline-offset: 3px;
+  }
+  html.tv :focus {
+    outline-width: 0.25rem;
+  }
+  dialog::backdrop {
+    background: rgb(10 13 16 / 0.75);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .hoehe {
+    height: 100vh;
+    height: 100dvh;
+  }
+  .knopf {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-lg bg-erhoben px-4 font-semibold hover:bg-linie disabled:opacity-50;
+  }
+  .knopf-haupt {
+    @apply bg-cyan text-grund hover:bg-text;
+  }
+  .knopf[aria-pressed='true'] {
+    @apply bg-cyan-tief text-cyan;
+  }
+  /* cyanfarbener Knopf auf cyanfarbenem Rahmen wäre kaum zu erkennen */
+  .knopf-haupt:focus-visible,
+  html.tv .knopf-haupt:focus {
+    outline-color: theme('colors.text');
+  }
+  .eingabe {
+    @apply min-h-[2.75rem] w-full rounded-lg border border-linie bg-grund px-3 placeholder:text-leise;
+  }
+  /* Die markierte Zeile ist komplett cyan, wie der Balken im Programmführer eines Receivers. */
+  .balken:focus-visible,
+  html.tv .balken:focus {
+    @apply bg-cyan text-grund;
+    outline-offset: -3px;
+    outline-color: theme('colors.text');
+  }
+  .balken:focus-visible .balken-leise,
+  html.tv .balken:focus .balken-leise {
+    @apply text-grund;
+  }
+  .rand-sicher {
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+  }
+  /* 5 % Overscan: viele Fernseher schneiden den Bildrand ab. */
+  html.tv .rand-sicher {
+    padding: 5vh 5vw;
+  }
+}
