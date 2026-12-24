@@ -51,11 +51,12 @@ function holeModul(): Promise<TransformersModul> {
 }
 
 function holeUebersetzer(): Promise<PipelineFn> {
-  return (uebersetzer ??= holeModul().then((m) => m.pipeline('translation', UEBERSETZ_MODELL, { progress_callback: fortschritt('Übersetzung') })));
+  // dtype q8 = quantisiert: ~4× weniger Speicher, sonst scheitert die Array-Buffer-Allokation.
+  return (uebersetzer ??= holeModul().then((m) => m.pipeline('translation', UEBERSETZ_MODELL, { dtype: 'q8', device: 'wasm', progress_callback: fortschritt('Übersetzung') })));
 }
 
 function holeErkenner(): Promise<PipelineFn> {
-  return (erkenner ??= holeModul().then((m) => m.pipeline('automatic-speech-recognition', ASR_MODELL, { progress_callback: fortschritt('Spracherkennung') })));
+  return (erkenner ??= holeModul().then((m) => m.pipeline('automatic-speech-recognition', ASR_MODELL, { dtype: 'q8', device: 'wasm', progress_callback: fortschritt('Spracherkennung') })));
 }
 
 function textAusUebersetzung(roh: unknown): string {
