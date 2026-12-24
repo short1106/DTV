@@ -67,7 +67,10 @@ export const STANDARD: Settings = {
 export function ladeEinstellungen(): Settings {
   try {
     const roh: unknown = JSON.parse(localStorage.getItem(EINSTELLUNGEN) ?? '{}');
-    return { ...STANDARD, ...(typeof roh === 'object' ? roh : null) };
+    const zusammen = { ...STANDARD, ...(typeof roh === 'object' ? roh : null) } as Settings & { uebersetzerModus: string };
+    // Alte Modi ('untertitel'/'live') auf den neuen Ein-Schalter abbilden.
+    if (zusammen.uebersetzerModus !== 'aus' && zusammen.uebersetzerModus !== 'an') zusammen.uebersetzerModus = 'an';
+    return zusammen;
   } catch {
     return STANDARD;
   }

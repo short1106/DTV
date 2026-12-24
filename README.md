@@ -155,30 +155,32 @@ Position alle 10 Sekunden.
 
 ### Auto-Übersetzer (Beta)
 
-Im VOD-Player **und** im Fernseh-Player gibt es den Knopf **Übersetzen** mit
-einer umschaltbaren Zielsprache (Deutsch, Englisch, Türkisch, Arabisch,
-Französisch u. a.). Zwei Modi:
+Im VOD-Player **und** im Fernseh-Player gibt es **einen** Knopf **Übersetzen**
+(an/aus) mit umschaltbarer Zielsprache (Deutsch, Englisch, Türkisch, Arabisch,
+Französisch u. a.). Ist er an, übersetzt die App **alles zugleich**, automatisch,
+ohne weitere Einstellungen:
 
-- **Untertitel übersetzen:** nutzt die Untertitelspur (sofern vorhanden) und
-  übersetzt den Text **kostenlos online** (freier Dienst, kein Schlüssel, kein
-  Download). Leichtgewichtig und läuft auch auf dem Fire TV.
-- **Live mithören (Beta):** die App hört die Tonspur selbst ab und erkennt sie
-  **on-device** mit Whisper; der erkannte Text wird dann ebenfalls kostenlos
-  online übersetzt. Beim ersten Einschalten lädt einmalig ein kleines
-  Spracherkennungs-Modell (Whisper tiny, quantisiert, läuft mit einem Thread
-  stabil auch auf schwachen Geräten), danach zwischengespeichert.
-- **Versatz:** im Live-Modus kann der Ton bewusst ein paar Sekunden **später**
-  ausgegeben werden (aus / 3 / 5 / 8 s). Die Erkennung bekommt den Echtzeit-Ton,
-  die Ausgabe ist verzögert – so ist die Übersetzung fertig, wenn der Ton
-  erklingt, und die Untertitel **sitzen synchron**. Der beste Wert hängt vom
-  Gerät ab und wird pro Gerät gespeichert.
+- **Untertitelspur** (falls vorhanden) – kostenlos online, kein Download.
+- **Gesprochene Sprache** – on-device mit Whisper tiny erkannt, dann online
+  übersetzt.
+- **Text im Bild** (eingebrannte Untertitel, Einblendungen) – per OCR
+  (Tesseract.js, faul vom CDN) erkannt und online übersetzt.
 
-Hinweise: Beim Übersetzen wird nur der jeweilige Text bzw. die erkannte Sprache
-an den freien Übersetzungsdienst gesendet. Der Live-Modus braucht bei manchen
-Sendern den **Stream-Proxy** – nur darüber ist die Tonspur CORS-sauber lesbar.
-Die Live-Erkennung läuft mit einigen Sekunden Verzögerung und ist auf starken
-Geräten (PC, aktuelles Handy) am flüssigsten; auf einem Fire-TV-Stick ist
-„Untertitel übersetzen" die bessere Wahl.
+Jede Quelle, die lesbar ist, trägt bei; was nicht lesbar ist, wird still
+übersprungen – **kein Umschalten, kein Proxy-Zwang, keine Einstellung pro Kanal**.
+Bei HLS/MSE sind Ton und Bild ohne Proxy auslesbar.
+
+- **Versatz:** der Ton kann bewusst ein paar Sekunden **später** ausgegeben
+  werden (aus / 3 / 5 / 8 s), damit die Übersetzung synchron dazu sitzt. Pro
+  Gerät gespeichert.
+
+Grenzen: Spracherkennung und Bild-OCR laufen **im Browser** und brauchen Rechen­-
+leistung. Auf **PC/Handy** läuft alles; auf dem **Fire-TV-Stick** sind diese
+beiden zu schwer (Tonaussetzer, Absturz), deshalb bleibt dort nur die leichte
+Untertitelspur-Übersetzung aktiv. Für echtes Übersetzen von Sprache/Bildtext auf
+dem Stick müsste die Erkennung serverseitig laufen (z. B. Cloudflare Workers AI).
+Übermittelt wird jeweils nur der erkannte Text bzw. die erkannte Sprache an den
+freien Übersetzungsdienst.
 
 ## Amazon Fire TV Stick (APK)
 

@@ -579,7 +579,6 @@ function VideoPlayer({ sender, dreh, liste, video, vollbild }: VideoProps) {
           sprache={uSprache}
           status={ueb.status}
           meldung={ueb.meldung}
-          proxyDa={proxyBasis() !== ''}
           versatz={uVersatz}
           setzeModus={(m) => setzeEinstellungen({ uebersetzerModus: m })}
           setzeSprache={(c) => setzeEinstellungen({ uebersetzerSprache: c })}

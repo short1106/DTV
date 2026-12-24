@@ -39,7 +39,6 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
   const uSprache = useApp((z) => z.einstellungen.uebersetzerSprache);
   const uVersatz = useApp((z) => z.einstellungen.uebersetzerVersatz);
   const ueb = useUebersetzer(videoEl, uModus, uSprache, uVersatz);
-  const liveAn = uModus === 'live';
 
   // Serienfolgen sicherstellen.
   useEffect(() => {
@@ -84,10 +83,6 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
     const gespeichert = vodFortschritt(schluessel);
     setPhase({ art: 'laedt' });
 
-    // Live-Übersetzung muss die Tonspur auslesen – das geht nur CORS-sauber über den Proxy.
-    const kannCors = liveAn && proxyBasis() !== '';
-    v.crossOrigin = kannCors ? 'anonymous' : null;
-
     void loeseVodStream(item, folge ?? undefined).then((url) => {
       if (abbruch) return;
       if (!url) {
@@ -96,7 +91,7 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
       }
       stoppe = starteWiedergabe(v, url, {
         proxyBasis: proxyBasis() || null,
-        proxyErzwingen: kannCors || lies().einstellungen.proxyAktiv,
+        proxyErzwingen: lies().einstellungen.proxyAktiv,
         qualitaet: lies().einstellungen.bevorzugteQualitaet,
         beiFehler: (grund) => {
           if (!abbruch) setPhase({ art: 'fehler', grund });
@@ -139,7 +134,7 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
       stoppe?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item, bereitFolgen, schluessel, liveAn]);
+  }, [item, bereitFolgen, schluessel]);
 
   if (!item) {
     return (
@@ -198,7 +193,6 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
               sprache={uSprache}
               status={ueb.status}
               meldung={ueb.meldung}
-              proxyDa={proxyBasis() !== ''}
               versatz={uVersatz}
               setzeModus={(m) => setzeEinstellungen({ uebersetzerModus: m })}
               setzeSprache={(c) => setzeEinstellungen({ uebersetzerSprache: c })}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Erfassung, erfasseFilmTon, istStille } from '../lib/uebersetzer/audio';
 import { Erkenner } from '../lib/uebersetzer/client';
+import { Bildleser } from '../lib/uebersetzer/ocr';
 import { uebersetzeOnline } from '../lib/uebersetzer/online';
 import { SPRACHEN } from '../lib/uebersetzer/sprachen';
 import type { UebersetzerModus } from '../types';
@@ -12,6 +13,7 @@ export interface UebersetzerStand {
 }
 
 const FENSTER_SEK = 6;
+const OCR_TAKT_MS = 2500;
 
 function cueText(spur: TextTrack): string {
   const cues = spur.activeCues;
@@ -24,9 +26,12 @@ function cueText(spur: TextTrack): string {
 }
 
 /**
- * Bindet den Auto-Übersetzer an ein <video>.
- * - Untertitel-Modus: übersetzt die vorhandene Untertitelspur kostenlos online (kein Modell).
- * - Live-Modus: hört den Ton mit, erkennt ihn on-device (Whisper) und übersetzt den Text online.
+ * Ein Auto-Übersetzer, der ALLES übersetzt, was der Sender/Film hergibt – gleichzeitig,
+ * automatisch, ohne Umschalten und ohne Proxy-Einstellungen:
+ *  - die vorhandene Untertitelspur (falls vorhanden),
+ *  - die gesprochene Sprache (on-device erkannt, dann online übersetzt),
+ *  - Text, der im Bild steht (eingebrannte Untertitel/Einblendungen, per OCR).
+ * Jede Quelle, die lesbar ist, trägt bei; was nicht lesbar ist, wird still übersprungen.
  */
 export function useUebersetzer(video: HTMLVideoElement | null, modus: UebersetzerModus, sprache: string, versatz = 0): UebersetzerStand {
   const [status, setStatus] = useState<UebersetzerStand['status']>('aus');
@@ -43,106 +48,160 @@ export function useUebersetzer(video: HTMLVideoElement | null, modus: Uebersetze
       return;
     }
     let lebt = true;
+    setStatus('bereit');
+    setMeldung(null);
 
-    if (modus === 'untertitel') {
-      setStatus('bereit');
-      setMeldung(null);
-      const spuren = Array.from(video.textTracks);
-      const spur = spuren.find((t) => t.kind === 'subtitles' || t.kind === 'captions') ?? spuren[0] ?? null;
-      if (!spur) {
-        setMeldung('Dieser Titel hat keine Untertitelspur – nutze „Live mithören".');
-        return () => {
-          lebt = false;
-        };
-      }
-      spur.mode = 'hidden'; // Cues kommen, der Browser zeigt sie nicht – wir zeigen die Übersetzung.
-      const cache = new Map<string, string>();
-      let letzte = '';
-      const beiCue = (): void => {
-        const text = cueText(spur);
-        if (!text) {
-          setUntertitel(null);
-          return;
-        }
-        letzte = text;
-        const fertig = cache.get(text);
-        if (fertig !== undefined) {
-          setUntertitel(fertig);
-          return;
-        }
-        setUntertitel(text); // Original sofort, Übersetzung folgt.
-        void uebersetzeOnline(text, spracheRef.current)
-          .then((u) => {
-            cache.set(text, u);
-            if (lebt && letzte === text) setUntertitel(u);
-          })
-          .catch(() => undefined);
-      };
-      spur.addEventListener('cuechange', beiCue);
-      return () => {
-        lebt = false;
-        spur.removeEventListener('cuechange', beiCue);
-        spur.mode = 'disabled';
+    // Fire-TV-App: schwere On-Device-Modelle (Spracherkennung, Bild-OCR) überlasten das
+    // Gerät – der Ton setzt aus, teils stürzt es ab. Dort läuft nur die leichte
+    // Untertitelspur-Übersetzung; Ton- und Bildtext bleiben PC/Handy vorbehalten.
+    const nativ = Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+    const schwach = nativ;
+
+    // Gemeinsame Anzeige: die zuletzt eingetroffene Übersetzung gewinnt; gelöscht wird
+    // nur, wenn eine Weile gar nichts mehr kam.
+    let letzteAnzeige = 0;
+    const zeige = (text: string | null): void => {
+      if (!lebt) return;
+      const jetzt = Date.now();
+      if (text) {
+        letzteAnzeige = jetzt;
+        setUntertitel(text);
+      } else if (jetzt - letzteAnzeige > 2000) {
         setUntertitel(null);
-      };
-    }
-
-    // Live-Modus
-    let erfassung: Erfassung | null = null;
-    let beschaeftigt = false;
-    let stilleGemeldet = false;
-    const erkenner = new Erkenner();
-    setStatus('laedt');
-    setMeldung('Spracherkennung wird geladen …');
-    erkenner.beiFortschritt((p) => lebt && setMeldung(`Spracherkennung: ${p}%`));
-
-    const uebersetzePivot = async (englisch: string): Promise<string> => {
-      const ziel = spracheRef.current;
-      if (ziel === 'en' || !englisch) return englisch;
-      return uebersetzeOnline(englisch, ziel, 'en');
+      }
     };
 
-    void erkenner
-      .vorladen()
-      .then(() => {
-        if (!lebt || !video) return;
-        setStatus('bereit');
-        setMeldung(null);
-        erfassung = erfasseFilmTon(video, FENSTER_SEK, (pcm) => {
-          if (!lebt || beschaeftigt) return;
-          if (istStille(pcm)) {
-            if (!stilleGemeldet) {
-              stilleGemeldet = true;
-              setMeldung('Kein Ton lesbar – Live-Übersetzung braucht den Stream-Proxy (CORS).');
-            }
-            return;
+    const uebersetze = async (text: string, quelle = 'auto'): Promise<string> => {
+      const ziel = spracheRef.current;
+      if (!text) return '';
+      if (quelle === ziel) return text;
+      try {
+        return await uebersetzeOnline(text, ziel, quelle);
+      } catch {
+        return text;
+      }
+    };
+
+    // --- Quelle 1: vorhandene Untertitelspur ---
+    const spuren = Array.from(video.textTracks);
+    const spur = spuren.find((t) => t.kind === 'subtitles' || t.kind === 'captions') ?? null;
+    const spurCache = new Map<string, string>();
+    let beiCue: (() => void) | null = null;
+    if (spur) {
+      spur.mode = 'hidden';
+      let letzte = '';
+      beiCue = (): void => {
+        const text = cueText(spur);
+        if (!text) return;
+        letzte = text;
+        const fertig = spurCache.get(text);
+        if (fertig !== undefined) {
+          zeige(fertig);
+          return;
+        }
+        void uebersetze(text).then((u) => {
+          spurCache.set(text, u);
+          if (lebt && letzte === text) zeige(u);
+        });
+      };
+      spur.addEventListener('cuechange', beiCue);
+    }
+
+    // --- Quelle 2: gesprochene Sprache (Whisper on-device) – nur auf starken Geräten ---
+    let erfassung: Erfassung | null = null;
+    let beschaeftigt = false;
+    let erkenner: Erkenner | null = null;
+    if (!schwach) {
+      const erk = new Erkenner();
+      erkenner = erk;
+      setStatus('laedt');
+      erk.beiFortschritt((p) => lebt && setMeldung(`Übersetzer lädt … ${p}%`));
+      void erk
+        .vorladen()
+        .then(() => {
+          if (!lebt || !video) return;
+          setStatus('bereit');
+          setMeldung(null);
+          erfassung = erfasseFilmTon(
+            video,
+            FENSTER_SEK,
+            (pcm) => {
+              if (!lebt || beschaeftigt || istStille(pcm)) return;
+              beschaeftigt = true;
+              void erk
+                .transkribiere(pcm)
+                .then((englisch) => (englisch.trim() ? uebersetze(englisch.trim(), 'en') : ''))
+                .then((text) => {
+                  if (lebt && text) zeige(text);
+                })
+                .catch(() => undefined)
+                .finally(() => {
+                  beschaeftigt = false;
+                });
+            },
+            versatz,
+          );
+        })
+        .catch(() => {
+          // Gerät zu schwach für die Spracherkennung – Untertitelspur und Bildtext laufen weiter.
+          if (lebt) {
+            setStatus('bereit');
+            setMeldung(null);
           }
-          stilleGemeldet = false;
-          beschaeftigt = true;
-          void erkenner
-            .transkribiere(pcm)
-            .then((englisch) => (englisch.trim() ? uebersetzePivot(englisch.trim()) : ''))
-            .then((text) => {
-              if (lebt && text) setUntertitel(text);
-            })
-            .catch(() => undefined)
-            .finally(() => {
-              beschaeftigt = false;
-            });
-        }, versatz);
-      })
-      .catch(() => {
-        if (!lebt) return;
-        setStatus('fehler');
-        setUntertitel(null);
-        // Kein roher WASM-Fehler (z. B. „Aborted()") über dem Bild – nur ein klarer Hinweis.
-        setMeldung('Live-Übersetzung läuft auf diesem Gerät nicht (zu wenig Leistung). Nutze „Untertitel übersetzen" oder ein stärkeres Gerät.');
-      });
+        });
+    }
+
+    // --- Quelle 3: Text im Bild (OCR) ---
+    let ocrTimer: number | null = null;
+    let ocrLaeuft = false;
+    let leser: Bildleser | null = null;
+    const ocrCache = new Map<string, string>();
+    const canvas = document.createElement('canvas');
+    const ctx2d = canvas.getContext('2d');
+    if (ctx2d && !schwach) {
+      const leserLokal = new Bildleser();
+      leser = leserLokal;
+      const tick = async (): Promise<void> => {
+        if (!lebt || ocrLaeuft || !video || video.videoWidth === 0) return;
+        ocrLaeuft = true;
+        try {
+          const breite = 640;
+          const skala = breite / video.videoWidth;
+          const hoehe = Math.round(video.videoHeight * skala);
+          canvas.width = breite;
+          canvas.height = hoehe;
+          ctx2d.drawImage(video, 0, 0, breite, hoehe);
+          const text = await leserLokal.lies(canvas); // wirft bei nicht lesbarem (getaintetem) Bild
+          if (lebt && text && text.replace(/[^\p{L}\p{N}]/gu, '').length >= 2) {
+            const fertig = ocrCache.get(text);
+            if (fertig !== undefined) {
+              zeige(fertig);
+            } else {
+              void uebersetze(text).then((u) => {
+                ocrCache.set(text, u);
+                if (lebt) zeige(u);
+              });
+            }
+          }
+        } catch {
+          /* Bild nicht lesbar oder OCR nicht verfügbar – still überspringen */
+        } finally {
+          ocrLaeuft = false;
+        }
+      };
+      ocrTimer = window.setInterval(() => void tick(), OCR_TAKT_MS);
+    }
 
     return () => {
       lebt = false;
+      if (spur && beiCue) {
+        spur.removeEventListener('cuechange', beiCue);
+        spur.mode = 'disabled';
+      }
       erfassung?.stoppe();
-      erkenner.schliesse();
+      erkenner?.schliesse();
+      if (ocrTimer !== null) clearInterval(ocrTimer);
+      void leser?.schliesse();
       setUntertitel(null);
     };
   }, [video, modus, versatz]);
@@ -165,7 +224,6 @@ export function UebersetzerOverlay({ stand, modus }: { stand: UebersetzerStand; 
   );
 }
 
-/** Auswahl von Modus und Zielsprache – für beide Player gleich. */
 const VERSATZ_OPTIONEN: [number, string][] = [
   [0, 'Aus'],
   [3, '3 s'],
@@ -173,12 +231,12 @@ const VERSATZ_OPTIONEN: [number, string][] = [
   [8, '8 s'],
 ];
 
+/** Ein Schalter (an/aus), Zielsprache und Versatz – für beide Player gleich. */
 export function UebersetzerPanel({
   modus,
   sprache,
   status,
   meldung,
-  proxyDa,
   versatz,
   setzeModus,
   setzeSprache,
@@ -189,18 +247,13 @@ export function UebersetzerPanel({
   sprache: string;
   status: UebersetzerStand['status'];
   meldung: string | null;
-  proxyDa: boolean;
   versatz: number;
   setzeModus: (m: UebersetzerModus) => void;
   setzeSprache: (c: string) => void;
   setzeVersatz: (v: number) => void;
   schliesse: () => void;
 }) {
-  const optionen: [UebersetzerModus, string][] = [
-    ['aus', 'Aus'],
-    ['untertitel', 'Untertitel übersetzen'],
-    ['live', 'Live mithören (Beta)'],
-  ];
+  const an = modus === 'an';
   return (
     <div role="dialog" aria-label="Übersetzer" className="fixed right-3 top-16 z-40 w-72 rounded-2xl bg-flaeche p-4 shadow-xl ring-1 ring-white/10">
       <div className="flex items-center justify-between">
@@ -209,13 +262,10 @@ export function UebersetzerPanel({
           ✕
         </button>
       </div>
-      <div role="group" aria-label="Modus" className="mt-3 flex flex-col gap-1.5">
-        {optionen.map(([m, text]) => (
-          <button key={m} type="button" aria-pressed={modus === m} className={`knopf justify-start ${modus === m ? 'bg-akzent text-grund' : ''}`} onClick={() => setzeModus(m)}>
-            {text}
-          </button>
-        ))}
-      </div>
+      <button type="button" aria-pressed={an} className={`knopf mt-3 w-full justify-center ${an ? 'bg-akzent text-grund' : ''}`} onClick={() => setzeModus(an ? 'aus' : 'an')}>
+        {an ? 'Übersetzen: an' : 'Übersetzen: aus'}
+      </button>
+      <p className="mt-2 text-xs text-leise">Übersetzt alles zugleich: gesprochene Sprache, Untertitelspur und Text im Bild. Automatisch, ohne weitere Einstellungen.</p>
       <label className="mt-3 block text-sm font-semibold">
         Zielsprache
         <select value={sprache} onChange={(e) => setzeSprache(e.target.value)} className="eingabe mt-1 w-full">
@@ -226,7 +276,7 @@ export function UebersetzerPanel({
           ))}
         </select>
       </label>
-      {modus === 'live' && (
+      {an && (
         <div className="mt-3">
           <span className="block text-sm font-semibold">Versatz (Ton läuft nach)</span>
           <div role="group" aria-label="Versatz" className="mt-1 grid grid-cols-4 gap-1">
@@ -236,16 +286,10 @@ export function UebersetzerPanel({
               </button>
             ))}
           </div>
-          <p className="mt-1 text-xs text-leise">Gibt den Ton ein paar Sekunden später aus, damit die Übersetzung dazu passt. Pro Gerät einstellen.</p>
+          <p className="mt-1 text-xs text-leise">Gibt den Ton ein paar Sekunden später aus, damit die Übersetzung synchron dazu passt.</p>
         </div>
       )}
-      {modus === 'live' && !proxyDa && <p className="mt-2 text-xs text-leise">Live braucht bei manchen Sendern den Stream-Proxy (Einstellungen), sonst ist die Tonspur nicht lesbar.</p>}
-      {modus === 'untertitel' && <p className="mt-2 text-xs text-leise">Übersetzt die Untertitelspur kostenlos online – kein Download.</p>}
-      {modus === 'live' && (
-        <p className="mt-2 text-xs text-leise">
-          {status === 'laedt' ? (meldung ?? 'Spracherkennung wird geladen …') : status === 'fehler' ? (meldung ?? 'Fehler') : 'Hört on-device mit (kleines Modell beim ersten Mal), Übersetzung kostenlos online.'}
-        </p>
-      )}
+      {an && status === 'laedt' && <p className="mt-2 text-xs text-leise">{meldung ?? 'Übersetzer lädt …'}</p>}
     </div>
   );
 }

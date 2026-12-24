@@ -80,7 +80,7 @@ export interface Settings {
   uebersetzerVersatz: number;
 }
 
-export type UebersetzerModus = 'aus' | 'untertitel' | 'live';
+export type UebersetzerModus = 'aus' | 'an';
 
 export interface Pruefergebnis {
   status: SenderStatus;
