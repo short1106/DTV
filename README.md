@@ -153,6 +153,27 @@ Mediathek vor Archive) liefert den Stream, fehlende Metadaten ergänzen die
 anderen. Angefangene Titel landen in „Weiterschauen"; der Player merkt sich die
 Position alle 10 Sekunden.
 
+### Auto-Übersetzer (Beta)
+
+Im VOD-Player gibt es den Knopf **Übersetzen** mit einer umschaltbaren
+Zielsprache (Deutsch, Englisch, Türkisch, Arabisch, Französisch u. a.). Zwei
+Modi, beide rechnen **komplett auf dem Gerät** – es werden keine Daten an eigene
+Server gesendet:
+
+- **Untertitel übersetzen:** nutzt die Untertitelspur des Films (sofern
+  vorhanden) und übersetzt den Text in die Zielsprache.
+- **Live mithören (Beta):** die App hört die Tonspur selbst ab, erkennt die
+  Sprache (Whisper) und zeigt eine übersetzte Zeile. Beim ersten Einschalten
+  wird einmalig ein Modell geladen (~100–300 MB, danach zwischengespeichert).
+
+Hinweise: Der Live-Modus braucht den **Stream-Proxy** – nur darüber ist die
+Tonspur CORS-sauber lesbar (ohne Proxy kommt bei manchen Streams keine Tonspur
+an). Die Erkennung läuft mit einigen Sekunden Verzögerung und ist auf starken
+Geräten (PC, aktuelles Handy) am flüssigsten; auf einem Fire-TV-Stick ist der
+Live-Modus wegen der Rechenlast grenzwertig – dort ist „Untertitel übersetzen"
+die bessere Wahl. Die Modelle lädt der Browser bei Bedarf von einem öffentlichen
+CDN.
+
 ## Amazon Fire TV Stick (APK)
 
 ### APK bauen

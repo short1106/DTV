@@ -59,6 +59,8 @@ export const STANDARD: Settings = {
   tmdbKey: '',
   vodArchive: false,
   vodMediathek: false,
+  uebersetzerSprache: 'de',
+  uebersetzerModus: 'aus',
 };
 
 export function ladeEinstellungen(): Settings {

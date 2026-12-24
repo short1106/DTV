@@ -72,7 +72,13 @@ export interface Settings {
   vodArchive: boolean;
   /** Öffentlich-rechtliche Mediatheken als VOD-Quelle einbeziehen. */
   vodMediathek: boolean;
+  /** Zielsprache des Auto-Übersetzers (Sprachcode, z. B. „de"). */
+  uebersetzerSprache: string;
+  /** Zuletzt gewählter Übersetzer-Modus. */
+  uebersetzerModus: UebersetzerModus;
 }
+
+export type UebersetzerModus = 'aus' | 'untertitel' | 'live';
 
 export interface Pruefergebnis {
   status: SenderStatus;

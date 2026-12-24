@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Symbol } from '../komponenten/Symbol';
+import { useUebersetzer } from '../komponenten/Uebersetzer';
 import { ARCHIVE_QUELLE } from '../lib/vod/archive';
+import { SPRACHEN } from '../lib/uebersetzer/sprachen';
 import { FEHLERTEXT, type FehlerArt } from '../lib/netz';
 import { spieleVod, zurueck } from '../lib/navigation';
 import { starteWiedergabe } from '../lib/wiedergabe';
-import { ladeStaffeln, lies, loeseVodStream, merkeVodFortschritt, proxyBasis, reichereVodAn, useApp, vodFortschritt, vodSchluessel } from '../store';
-import type { VodFolge, VodItem } from '../types';
+import { ladeStaffeln, lies, loeseVodStream, merkeVodFortschritt, proxyBasis, reichereVodAn, setzeEinstellungen, useApp, vodFortschritt, vodSchluessel } from '../store';
+import type { UebersetzerModus, VodFolge, VodItem } from '../types';
 
 function zeit(sek: number): string {
   if (!Number.isFinite(sek)) return '0:00';
@@ -25,13 +27,19 @@ type Phase = { art: 'laedt' } | { art: 'spielt' } | { art: 'fehler'; grund: Fehl
 
 export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string | null }) {
   const item = useApp((z) => z.vod.items.find((i) => i.id === vodId) ?? null);
-  const video = useRef<HTMLVideoElement>(null);
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const [phase, setPhase] = useState<Phase>({ art: 'laedt' });
   const [bereitFolgen, setBereitFolgen] = useState(false);
   const [resume, setResume] = useState<number | null>(null);
   const [dauer, setDauer] = useState(0);
   const [stand, setStand] = useState(0);
   const [laeuft, setLaeuft] = useState(true);
+  const [panelOffen, setPanelOffen] = useState(false);
+  const uModus = useApp((z) => z.einstellungen.uebersetzerModus);
+  const uSprache = useApp((z) => z.einstellungen.uebersetzerSprache);
+  const ueb = useUebersetzer(videoEl, uModus, uSprache);
+  const liveAn = uModus === 'live';
 
   // Serienfolgen sicherstellen.
   useEffect(() => {
@@ -76,6 +84,10 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
     const gespeichert = vodFortschritt(schluessel);
     setPhase({ art: 'laedt' });
 
+    // Live-Übersetzung muss die Tonspur auslesen – das geht nur CORS-sauber über den Proxy.
+    const kannCors = liveAn && proxyBasis() !== '';
+    v.crossOrigin = kannCors ? 'anonymous' : null;
+
     void loeseVodStream(item, folge ?? undefined).then((url) => {
       if (abbruch) return;
       if (!url) {
@@ -84,7 +96,7 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
       }
       stoppe = starteWiedergabe(v, url, {
         proxyBasis: proxyBasis() || null,
-        proxyErzwingen: lies().einstellungen.proxyAktiv,
+        proxyErzwingen: kannCors || lies().einstellungen.proxyAktiv,
         qualitaet: lies().einstellungen.bevorzugteQualitaet,
         beiFehler: (grund) => {
           if (!abbruch) setPhase({ art: 'fehler', grund });
@@ -127,7 +139,7 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
       stoppe?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item, bereitFolgen, schluessel]);
+  }, [item, bereitFolgen, schluessel, liveAn]);
 
   if (!item) {
     return (
@@ -161,7 +173,7 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
         </button>
         <h1 className="min-w-0 flex-1 truncate text-2xl font-extrabold md:text-3xl">{titel}</h1>
         {item.typ === 'serie' && (
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-md:hidden">
             <button type="button" className="knopf" disabled={!vorige} onClick={() => vorige && spieleVod(item.id, vorige.id)}>
               Vorige
             </button>
@@ -170,10 +182,51 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
             </button>
           </div>
         )}
+        <div className="relative">
+          <button
+            type="button"
+            aria-pressed={uModus !== 'aus'}
+            aria-expanded={panelOffen}
+            className={`knopf ${uModus !== 'aus' ? 'bg-akzent text-grund' : ''}`}
+            onClick={() => setPanelOffen((o) => !o)}
+          >
+            Übersetzen
+          </button>
+          {panelOffen && (
+            <UebersetzerPanel
+              modus={uModus}
+              sprache={uSprache}
+              status={ueb.status}
+              meldung={ueb.meldung}
+              proxyDa={proxyBasis() !== ''}
+              setzeModus={(m) => setzeEinstellungen({ uebersetzerModus: m })}
+              setzeSprache={(c) => setzeEinstellungen({ uebersetzerSprache: c })}
+              schliesse={() => setPanelOffen(false)}
+            />
+          )}
+        </div>
       </div>
 
       <div className="relative min-h-0 flex-1">
-        <video ref={video} playsInline className="h-full w-full rounded-2xl bg-black" />
+        <video
+          ref={(el) => {
+            video.current = el;
+            setVideoEl(el);
+          }}
+          playsInline
+          className="h-full w-full rounded-2xl bg-black"
+        />
+
+        {uModus !== 'aus' && ueb.untertitel && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
+            <p className="rein max-w-3xl rounded-lg bg-black/75 px-4 py-2 text-center text-lg font-semibold leading-snug md:text-2xl">
+              {ueb.untertitel}
+            </p>
+          </div>
+        )}
+        {uModus !== 'aus' && ueb.meldung && (
+          <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-full bg-black/70 px-3 py-1 text-xs">{ueb.meldung}</div>
+        )}
 
         {phase.art === 'laedt' && !resume && (
           <div className="absolute inset-0 flex items-center justify-center" aria-busy="true">
@@ -228,6 +281,67 @@ export function VodPlayer({ vodId, folgeId }: { vodId: string; folgeId: string |
             +10s
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+function UebersetzerPanel({
+  modus,
+  sprache,
+  status,
+  meldung,
+  proxyDa,
+  setzeModus,
+  setzeSprache,
+  schliesse,
+}: {
+  modus: UebersetzerModus;
+  sprache: string;
+  status: string;
+  meldung: string | null;
+  proxyDa: boolean;
+  setzeModus: (m: UebersetzerModus) => void;
+  setzeSprache: (c: string) => void;
+  schliesse: () => void;
+}) {
+  const optionen: [UebersetzerModus, string][] = [
+    ['aus', 'Aus'],
+    ['untertitel', 'Untertitel übersetzen'],
+    ['live', 'Live mithören (Beta)'],
+  ];
+  return (
+    <div role="dialog" aria-label="Übersetzer" className="absolute right-0 top-[3.5rem] z-10 w-72 rounded-2xl bg-flaeche p-4 shadow-xl ring-1 ring-white/10">
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold">Auto-Übersetzer</h3>
+        <button type="button" aria-label="Schließen" className="text-leise hover:text-text" onClick={schliesse}>
+          ✕
+        </button>
+      </div>
+      <div role="group" aria-label="Modus" className="mt-3 flex flex-col gap-1.5">
+        {optionen.map(([m, text]) => (
+          <button key={m} type="button" aria-pressed={modus === m} className={`knopf justify-start ${modus === m ? 'bg-akzent text-grund' : ''}`} onClick={() => setzeModus(m)}>
+            {text}
+          </button>
+        ))}
+      </div>
+      <label className="mt-3 block text-sm font-semibold">
+        Zielsprache
+        <select value={sprache} onChange={(e) => setzeSprache(e.target.value)} className="eingabe mt-1 w-full">
+          {SPRACHEN.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {modus === 'live' && !proxyDa && (
+        <p className="mt-2 text-xs text-leise">Live braucht den Stream-Proxy (Einstellungen), sonst ist die Tonspur nicht lesbar.</p>
+      )}
+      {modus !== 'aus' && (
+        <p className="mt-2 text-xs text-leise">
+          {status === 'laedt' ? (meldung ?? 'Modell wird geladen …') : status === 'fehler' ? (meldung ?? 'Fehler') : 'Läuft auf dem Gerät. Erster Start lädt ein Modell (~100–300 MB).'}
+        </p>
       )}
     </div>
   );
