@@ -1,6 +1,6 @@
 {
   "name": "dulidan-tv",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "IPTV-Player für M3U-Playlists: Browser, PWA und Amazon Fire TV",
