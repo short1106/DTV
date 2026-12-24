@@ -2,7 +2,7 @@ import { App as NativeApp } from '@capacitor/app';
 import { useEffect, useRef, useState } from 'react';
 import { Einstellungen } from './ansichten/Einstellungen';
 import { Hinweis, Onboarding } from './ansichten/Einstieg';
-import { Konto } from './ansichten/Konto';
+import { Anmeldung, Konto } from './ansichten/Konto';
 import { Player } from './ansichten/Player';
 import { Quellen } from './ansichten/Quellen';
 import { Sender } from './ansichten/Sender';
@@ -11,9 +11,24 @@ import { Suche } from './ansichten/Suche';
 import { KontextMenue } from './komponenten/KontextMenue';
 import { Symbol } from './komponenten/Symbol';
 import { type Ansicht, geheZu, useRoute, zurueck } from './lib/navigation';
+import { useKonto } from './konto/konto';
 import { istNativ } from './lib/nativ';
 import { bewegeFokus, fokusStart, merkeFokus, type Richtung } from './lib/raum';
 import { findeSender, useApp } from './store';
+
+/** Anmelde-Sperre: Ohne Dulidan-Konto gibt die App nichts frei. */
+function Anmeldesperre() {
+  return (
+    <main className="hoehe rand-sicher overflow-auto">
+      <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-6 py-8">
+        <h1 className="text-3xl font-extrabold tracking-tight">
+          Dulidan <span className="font-light">TV</span>
+        </h1>
+        <Anmeldung />
+      </div>
+    </main>
+  );
+}
 
 const NAV: [Ansicht, string][] = [
   ['start', 'Start'],
@@ -116,6 +131,7 @@ function Navigation({ aktiv }: { aktiv: Ansicht }) {
 
 export function App() {
   const bereit = useApp((z) => z.bereit);
+  const { bereit: kontoBereit, nutzer } = useKonto();
   const tv = useApp((z) => z.tv);
   const meldung = useApp((z) => z.meldung);
   const hinweisGelesen = useApp((z) => z.einstellungen.hinweisGelesen);
@@ -136,7 +152,15 @@ export function App() {
   const spielt = route.ansicht === 'player' && bereit ? findeSender(route.senderId) : null;
   const imPlayer = spielt !== null;
   const letzterFokus = useRef<HTMLElement | null>(null);
-  const stufe = !bereit ? 'laden' : !hinweisGelesen ? 'hinweis' : !onboardingFertig ? 'onboarding' : 'app';
+  const stufe = !bereit || !kontoBereit
+    ? 'laden'
+    : !nutzer
+      ? 'anmeldung'
+      : !hinweisGelesen
+        ? 'hinweis'
+        : !onboardingFertig
+          ? 'onboarding'
+          : 'app';
 
   useEffect(() => {
     if (!imPlayer) return;
@@ -169,6 +193,7 @@ export function App() {
       </main>
     );
   }
+  if (stufe === 'anmeldung') return <Anmeldesperre />;
   if (stufe === 'hinweis') return <Hinweis />;
   if (stufe === 'onboarding') return <Onboarding />;
 

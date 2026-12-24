@@ -6,7 +6,7 @@ import { freundAktion, freundHinzufuegen, gleicheKontoAb, ladeFreunde, meldeAb, 
 import { istNativ } from '../lib/nativ';
 import { setzeEinstellungen, useApp } from '../store';
 
-function Anmeldung() {
+export function Anmeldung() {
   const [neu, setNeu] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -120,7 +120,9 @@ function Anmeldung() {
         <p className="mt-3 text-leise">
           Alles wird auf deinem Gerät verschlüsselt, bevor es hochgeladen wird. Importierte Dateien und Einstellungen bleiben auf dem Gerät.
         </p>
-        <p className="mt-3 text-leise">Das Konto ist freiwillig. Dulidan TV funktioniert auch ohne.</p>
+        <p className="mt-3 text-leise">
+          Für Dulidan TV ist ein Konto nötig. Lege dir mit „Registrieren“ in einer Minute eines an – danach bist du überall angemeldet.
+        </p>
       </div>
     </div>
   );

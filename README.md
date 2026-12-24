@@ -172,11 +172,20 @@ Die bereits installierten Apps melden das Update dann von selbst.
 
 ## Dulidan-Konto
 
-Das Konto ist freiwillig und nutzt dasselbe Supabase-Projekt wie die anderen
-Dulidan-Apps. Alle Inhalte werden mit einem aus deinem Passwort abgeleiteten
-Schlüssel **auf dem Gerät** verschlüsselt; der Server sieht weder dein Passwort
-noch deine Daten. **Wichtig:** Ein vergessenes Passwort kann niemand
-zurücksetzen – die abgeglichenen Daten wären dann unlesbar.
+Für Dulidan TV ist eine Anmeldung **Pflicht**: Beim Start zeigt die App einen
+Anmelde-Bildschirm und gibt nichts frei, bevor man mit einem Dulidan-Konto
+eingeloggt ist. Jeder kann sich eines anlegen (Registrieren), und es gilt für
+alle Dulidan-Apps gemeinsam.
+
+Das Konto nutzt dasselbe Supabase-Projekt wie die anderen Dulidan-Apps. Alle
+Inhalte werden mit einem aus deinem Passwort abgeleiteten Schlüssel **auf dem
+Gerät** verschlüsselt; der Server sieht weder dein Passwort noch deine Daten.
+**Wichtig:** Ein vergessenes Passwort kann niemand zurücksetzen – die
+abgeglichenen Daten wären dann unlesbar.
+
+> Nur bestimmte Personen zulassen? Die App lädt beim Login die Rolle aus der
+> `roles`-Tabelle. Der Gate ließe sich darauf einschränken (z. B. nur Konten mit
+> einer freigegebenen Rolle) – aktuell kommt jedes angemeldete Konto hinein.
 
 Für Tests gegen einen Nachbau statt des echten Servers:
 `VITE_DULIDAN_URL=http://localhost:8795 npm run build`.
