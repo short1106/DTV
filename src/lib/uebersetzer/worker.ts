@@ -3,12 +3,13 @@
 /// hier, sondern kostenlos online (siehe online.ts). Läuft im Browser des Nutzers.
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm';
-const ASR_MODELL = 'Xenova/whisper-base';
+// tiny statt base: viel weniger Speicher, damit es auch auf schwachen Geräten (Fire TV) nicht abstürzt.
+const ASR_MODELL = 'Xenova/whisper-tiny';
 
 type PipelineFn = (eingabe: unknown, optionen?: Record<string, unknown>) => Promise<unknown>;
 interface TransformersModul {
   pipeline: (aufgabe: string, modell: string, optionen?: Record<string, unknown>) => Promise<PipelineFn>;
-  env: { allowLocalModels: boolean };
+  env: { allowLocalModels: boolean; backends?: { onnx?: { wasm?: { numThreads?: number; proxy?: boolean } } } };
 }
 
 const ctx = self as unknown as {
@@ -36,6 +37,12 @@ async function ladeModul(): Promise<TransformersModul> {
   const url = CDN;
   const m = (await import(/* @vite-ignore */ url)) as unknown as TransformersModul;
   m.env.allowLocalModels = false;
+  // Ein Thread, kein Shared-Memory: läuft stabiler auf alten WebViews (Fire TV) und stürzt seltener ab.
+  const w = m.env.backends?.onnx?.wasm;
+  if (w) {
+    w.numThreads = 1;
+    w.proxy = false;
+  }
   return m;
 }
 

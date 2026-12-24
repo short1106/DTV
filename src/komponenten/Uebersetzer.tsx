@@ -131,11 +131,12 @@ export function useUebersetzer(video: HTMLVideoElement | null, modus: Uebersetze
             });
         });
       })
-      .catch((e: unknown) => {
-        if (lebt) {
-          setStatus('fehler');
-          setMeldung(e instanceof Error ? e.message : 'Spracherkennung konnte nicht starten.');
-        }
+      .catch(() => {
+        if (!lebt) return;
+        setStatus('fehler');
+        setUntertitel(null);
+        // Kein roher WASM-Fehler (z. B. „Aborted()") über dem Bild – nur ein klarer Hinweis.
+        setMeldung('Live-Übersetzung läuft auf diesem Gerät nicht (zu wenig Leistung). Nutze „Untertitel übersetzen" oder ein stärkeres Gerät.');
       });
 
     return () => {

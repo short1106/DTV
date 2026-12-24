@@ -16,6 +16,19 @@ export class Erkenner {
   constructor() {
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.addEventListener('message', (e: MessageEvent) => this.empfange(e.data));
+    // Harter WASM-Absturz (z. B. zu wenig Speicher): den Worker-Fehler sauber weiterreichen.
+    this.worker.addEventListener('error', (e: ErrorEvent) => {
+      e.preventDefault();
+      this.absturz();
+    });
+  }
+
+  private absturz(): void {
+    const e = new Error('abgestuerzt');
+    for (const w of this.warten.values()) w.fehler(e);
+    this.warten.clear();
+    this.warmlauf?.fehler(e);
+    this.warmlauf = null;
   }
 
   beiFortschritt(fn: FortschrittFn): void {
