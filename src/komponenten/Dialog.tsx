@@ -26,10 +26,10 @@ export function Dialog({ titel, schliessen, children }: { titel: string; schlies
       onClick={(e) => {
         if (e.target === ref.current) schliessen();
       }}
-      className="m-auto w-[min(30rem,90vw)] rounded-2xl bg-flaeche p-0 text-text"
+      className="m-auto w-[min(30rem,90vw)] rounded-3xl bg-flaeche p-0 text-text"
     >
       <div className="p-6">
-        <h2 id={titelId} className="mb-4 text-xl font-bold">
+        <h2 id={titelId} className="mb-4 text-2xl font-extrabold">
           {titel}
         </h2>
         {children}

@@ -15,7 +15,7 @@ export function Suche() {
   );
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <h1 className="mb-3 text-3xl font-extrabold tracking-tight">Suche</h1>
+      <h1 className="mb-3 text-4xl font-extrabold md:text-5xl">Suche</h1>
       <input
         type="search"
         data-start

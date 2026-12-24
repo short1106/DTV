@@ -37,7 +37,7 @@ function AdressFeld({ label, wert, platzhalter, speichere }: { label: string; we
   );
 }
 
-const ABSCHNITT = 'mb-6 rounded-2xl bg-flaeche px-5 py-4';
+const ABSCHNITT = 'mb-6 rounded-3xl bg-flaeche px-5 py-4';
 
 export function Einstellungen() {
   const e = useApp((z) => z.einstellungen);
@@ -46,14 +46,14 @@ export function Einstellungen() {
   return (
     <Seite titel="Einstellungen">
       <section aria-labelledby="e-update" className={ABSCHNITT}>
-        <h2 id="e-update" className="text-xl font-bold">
+        <h2 id="e-update" className="text-2xl font-extrabold">
           Updates
         </h2>
         <UpdateBereich />
       </section>
 
       <section aria-labelledby="e-wiedergabe" className={ABSCHNITT}>
-        <h2 id="e-wiedergabe" className="text-xl font-bold">
+        <h2 id="e-wiedergabe" className="text-2xl font-extrabold">
           Wiedergabe
         </h2>
         <Schalter
@@ -77,7 +77,7 @@ export function Einstellungen() {
       </section>
 
       <section aria-labelledby="e-anzeige" className={ABSCHNITT}>
-        <h2 id="e-anzeige" className="text-xl font-bold">
+        <h2 id="e-anzeige" className="text-2xl font-extrabold">
           Anzeige
         </h2>
         <Auswahl
@@ -105,7 +105,7 @@ export function Einstellungen() {
       </section>
 
       <section aria-labelledby="e-epg" className={ABSCHNITT}>
-        <h2 id="e-epg" className="text-xl font-bold">
+        <h2 id="e-epg" className="text-2xl font-extrabold">
           Programmführer
         </h2>
         <p className="mb-3 mt-1 max-w-prose text-sm text-leise">
@@ -128,7 +128,7 @@ export function Einstellungen() {
       </section>
 
       <section aria-labelledby="e-proxy" className={ABSCHNITT}>
-        <h2 id="e-proxy" className="text-xl font-bold">
+        <h2 id="e-proxy" className="text-2xl font-extrabold">
           Proxy
         </h2>
         <Schalter
@@ -159,7 +159,7 @@ export function Einstellungen() {
       </section>
 
       <section aria-labelledby="e-ueber" className={ABSCHNITT}>
-        <h2 id="e-ueber" className="text-xl font-bold">
+        <h2 id="e-ueber" className="text-2xl font-extrabold">
           Rechtliches und Daten
         </h2>
         <p className="mt-2 max-w-prose text-leise">

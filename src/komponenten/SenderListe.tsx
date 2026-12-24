@@ -12,7 +12,7 @@ function SenderZeile({ sender, suche, start }: { sender: Channel; suche: string;
         type="button"
         data-start={start || undefined}
         onClick={() => spieleAb(sender.id)}
-        className={`balken flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left hover:bg-flaeche ${sender.status === 'tot' ? 'opacity-60 focus:opacity-100' : ''}`}
+        className={`balken flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 text-left hover:bg-flaeche ${sender.status === 'tot' ? 'opacity-60 focus:opacity-100' : ''}`}
       >
         <SenderLogo sender={sender} className="h-[2.75rem] w-[4.4rem]" />
         {sender.nummer && (
@@ -28,7 +28,7 @@ function SenderZeile({ sender, suche, start }: { sender: Channel; suche: string;
         </span>
         <SenderBadges sender={sender} />
       </button>
-      <FavoritKnopf sender={sender} className="balken w-12 shrink-0 rounded-lg text-leise hover:bg-flaeche" />
+      <FavoritKnopf sender={sender} className="balken w-12 shrink-0 rounded-2xl text-leise hover:bg-flaeche" />
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-export type Ansicht = 'start' | 'sender' | 'suche' | 'quellen' | 'konto' | 'einstellungen';
+export type Ansicht = 'start' | 'sender' | 'programm' | 'suche' | 'quellen' | 'konto' | 'einstellungen';
 export type Route = { ansicht: Ansicht } | { ansicht: 'player'; senderId: string };
 
-const ANSICHTEN: readonly Ansicht[] = ['start', 'sender', 'suche', 'quellen', 'konto', 'einstellungen'];
+const ANSICHTEN: readonly Ansicht[] = ['start', 'sender', 'programm', 'suche', 'quellen', 'konto', 'einstellungen'];
 
 function lies(): string {
   return location.hash;
@@ -36,6 +36,11 @@ export function geheZu(ansicht: Ansicht): void {
 export function spieleAb(senderId: string): void {
   playerAusApp = true;
   location.hash = `#/player/${encodeURIComponent(senderId)}`;
+}
+
+/** Umschalten im Player ersetzt den Eintrag, damit „Zurück“ den Player schließt statt den vorigen Sender zu öffnen. */
+export function zappe(senderId: string): void {
+  location.replace(`#/player/${encodeURIComponent(senderId)}`);
 }
 
 function schliessePlayer(): void {
